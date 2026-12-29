@@ -17,6 +17,8 @@ import {
   type Texture,
 } from 'three';
 
+import lampLight from './lampLight.glsl?raw';
+
 export type Surface = 'stone' | 'cliff' | 'floor' | 'earth' | 'wall' | 'leaf';
 export type Dimensions = [number, number, number];
 type Batch = {
@@ -39,6 +41,15 @@ function surface(map: Texture, normalMap: Texture, metres: number) {
           ? 'vec3(1.76,2.05,2.35)'
           : 'vec3(1.)';
   mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'varying vec3 stonePosition;\n' + shader.vertexShader;
+    shader.fragmentShader = 'varying vec3 stonePosition;\n' + lampLight + shader.fragmentShader;
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      outgoingLight+=diffuseColor.rgb*lampLight(stonePosition,inverseTransformDirection(normal,viewMatrix));
+      #include <opaque_fragment>
+    `,
+    );
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <map_fragment>',
       `
@@ -51,6 +62,7 @@ function surface(map: Texture, normalMap: Texture, metres: number) {
       '#include <uv_vertex>',
       `
       #include <uv_vertex>
+      stonePosition=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
       vec3 extent = vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
       vec2 span = vec2(mix(extent.x, extent.z, abs(normal.x)),mix(extent.y,extent.z,abs(normal.y)));
       vMapUv = uv*max(span,vec2(.45))/${metres.toFixed(2)} + instanceMatrix[3].xy*.43;

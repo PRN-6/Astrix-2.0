@@ -15,7 +15,7 @@ function smooth(start: number, end: number, value: number) {
   return u * u * (3 - 2 * u);
 }
 
-export const destination = { latitude: 15.335, longitude: 76.46, altitude: 160 };
+export const destination = { latitude: 12.87, longitude: 74.88, altitude: 160 };
 const rad = Math.PI / 180;
 
 // Keep spinning during a pause. As the camera closes in, give back the
@@ -33,7 +33,7 @@ export function flight(time: number, aspect: number) {
   const tilt = smooth(0.08, 0.45, t);
   const aim = smooth(0.46, 0.71, t);
   const wide = smooth(0.48, 1.65, aspect);
-  // Widen the lens to frame the subcontinent, then push in on the Tungabhadra valley.
+  // Widen the lens to frame the subcontinent, then push in on Karnataka.
   const altitude = 7800 * Math.pow(destination.altitude / 7800, Math.pow(t, 2.55));
   const distance = 1 + altitude / earthRadius;
   const startFocal = (0.81 + 0.45 * wide) * Math.sqrt((1 + 7800 / earthRadius) ** 2 - 1);

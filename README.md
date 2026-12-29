@@ -7,8 +7,8 @@ Second Edition · 2027 · **AJ Institute of Engineering and Technology**
 - **TATVA** — Technical Events
 - **Theme:** Ancient Indian Culture and Civilization × Cinematic 3D × Modern Digital Experience
 
-> **Project Status:** **Phase 0 — Project Foundation** (plus standalone **Earth-to-Hampi** & **Hampi** 3D prototypes at `/`, `/earth`, and `/hampi`; the Phase 0 health dashboard is at `/foundation`)  
-> The monorepo architecture, tooling, TypeScript configuration, security baselines, tests, and documentation are initialized. An Earth-to-Hampi WebGL 2 flight (`/` and `/earth`) and ground-level Hampi tour (`/hampi`) are implemented as standalone frontend prototypes independent of the backend. Full event APIs, registrations, manual payment uploads, Brevo email automation, QR check-in, certificates, and the admin dashboard will be built across Phases 3–9.
+> **Project Status:** **Phase 0 — Project Foundation** (plus standalone **Earth-to-Yakshagana** & moonlit **Hampi** 3D prototypes at `/`, `/earth`, and `/hampi`; the Phase 0 health dashboard is at `/foundation`)  
+> The monorepo architecture, tooling, TypeScript configuration, security baselines, tests, and documentation are initialized. An Earth-to-Yakshagana 15-second WebGL 2 flight (`/` and `/earth`) and a moonlit Virupaksha Hampi riverfront view (`/hampi`) are implemented as standalone frontend prototypes independent of the backend. Full event APIs, registrations, manual payment uploads, Brevo email automation, QR check-in, certificates, and the admin dashboard will be built across Phases 3–9.
 
 ---
 
@@ -66,8 +66,8 @@ _(On PowerShell, replace `cp` with `Copy-Item`, e.g., `Copy-Item backend/.env.ex
 
 ### Local URLs
 
-- **Frontend — Earth-to-Hampi Flight:** `http://localhost:5173/` (scroll-controlled 18-second flight from Earth over India through clouds into Hampi; independent of the backend API)
-- **Frontend — Ground-Level Hampi Tour:** `http://localhost:5173/hampi`
+- **Frontend — Earth-to-Yakshagana Flight:** `http://localhost:5173/` (scroll-controlled 15-second flight from Earth through volumetric clouds over coastal Karnataka to a live Yakshagana performance on water; independent of the backend API)
+- **Frontend — Moonlit Hampi Riverfront:** `http://localhost:5173/hampi` (2-stop night view of Virupaksha Temple)
 - **Frontend — Earth Timeline View:** `http://localhost:5173/earth` (includes seek slider)
 - **Frontend — Phase 0 Status & Health Dashboard:** `http://localhost:5173/foundation`
 - **Backend Health API:** `http://localhost:5000/api/health`

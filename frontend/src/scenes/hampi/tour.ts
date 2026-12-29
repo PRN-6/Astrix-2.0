@@ -2,22 +2,13 @@ export const stops = [
   {
     name: 'Hampi',
     place: 'Tungabhadra River',
-    description: 'Look across the river toward the stepped banks and the gateway above the palms.',
+    description:
+      'Look across the moonlit Tungabhadra toward the lamps on the steps of Virupaksha Temple.',
   },
   {
     name: 'Virupaksha',
-    place: 'Temple & Bazaar',
+    place: 'Temple Gateway',
     description: 'Pass between stone colonnades toward the nine tiers of the entrance tower.',
-  },
-  {
-    name: 'Vittala',
-    place: 'Stone Chariot',
-    description: 'The carved wheels, elephants and shrine stand in a court of pillared halls.',
-  },
-  {
-    name: 'Lotus Mahal',
-    place: 'Royal Centre',
-    description: 'Scalloped arches carry a two-storey pavilion beside a row of domed stables.',
   },
 ];
 
@@ -33,14 +24,8 @@ export function viewpoint(position: number, aspect: number) {
   const views = [
     [32, 7.6, 90, -7 + phone * 6, 13.5, -18, 40 + phone * 12],
     [3, 6.1, 16, 0, 20.2, -21, 64 + phone * 9],
-    [97.4, 7.25, 3 + phone * 6, 88.35, 6.3, -13, 43 + phone * 19],
-    [177, 8, 13 + phone * 13, 164, 10.55, -18, 47 + phone * 19],
   ];
-  const peaks = [
-    [11, 14, 50, -4, 12, -23, 49],
-    [49, 42, 28, 46, 6, -18, 51],
-    [131, 35, 14, 132, 5, -18, 50],
-  ];
+  const peaks = [[11, 14, 50, -4, 12, -23, 49]];
   const i = Math.max(0, Math.min(lastStop - 1, Math.floor(position)));
   const t = Math.max(0, Math.min(1, position - i));
   const u = t * t * (3 - 2 * t);

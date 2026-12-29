@@ -75,9 +75,8 @@ function Controls() {
           </button>
           <h2 id="about-title">Earth</h2>
           <p>
-            Scroll, swipe or use the arrow keys to fly over India and through the clouds toward
-            Hampi, then arc over the temples of the Tungabhadra valley. Reverse direction to retrace
-            the flight.
+            Scroll, swipe or use the arrow keys to fly over India and through the clouds to a
+            Yakshagana performance on water. Reverse direction to retrace the flight.
           </p>
           <p>
             Night lights and regional imagery from{' '}

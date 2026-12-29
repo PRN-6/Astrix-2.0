@@ -18,7 +18,9 @@ import {
 import { useAppStore } from '../../stores/appStore';
 import { duration, flight, scrollTime, destination, spinAngle } from './flight';
 import { advance, aerial, entry, endTime } from './journey';
-import type { createLandscape } from '../hampi/landscape';
+import type { createStage } from '../yakshagana/stage';
+import { createCloudBank } from './cloudBank';
+import { cloudPath } from './cloudPath';
 import fragmentShader from './planet.frag?raw';
 
 type Frame = (time: number, altitude: number) => void;
@@ -35,11 +37,12 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
   const camera = new Camera();
   const loader = new TextureLoader();
   const compact = renderer.capabilities.maxTextureSize < 8192 || window.innerWidth < 800;
+  const bank = createCloudBank(compact);
   const resolution = new Vector2();
   const globe = new Matrix3();
   const rotation = new Matrix4();
   const angles = new Euler();
-  let landscape: ReturnType<typeof createLandscape> | undefined;
+  let stage: Awaited<ReturnType<typeof createStage>> | undefined;
   let preparing = false;
   let prepared = false;
   let warm = false;
@@ -89,6 +92,10 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
     },
     regionalDetail: { value: 0 },
     clouds: { value: maps.clouds },
+    cloudVolume: { value: bank.texture },
+    mist: { value: 0 },
+    cloudCoverage: { value: 0 },
+    cloudDepth: { value: 0 },
     lights: { value: maps.lights },
     resolution: { value: resolution },
     globe: { value: globe },
@@ -124,13 +131,15 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
   function request() {
     if (!disposed && !id && ready === 3 && !document.hidden) id = requestAnimationFrame(draw);
   }
-  async function prepareValley() {
+  async function prepareStage() {
     preparing = true;
-    const { createLandscape } = await import('../hampi/landscape');
+    const { createStage } = await import('../yakshagana/stage');
     if (disposed) return;
-    landscape = createLandscape(renderer);
-    await landscape.load();
-    if (disposed) return;
+    stage = await createStage(renderer, compact);
+    if (disposed) {
+      stage.dispose();
+      return;
+    }
     prepared = true;
     request();
   }
@@ -143,7 +152,7 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
     previous = now;
     if (!reduced) elapsed += interval;
     if (!preparing && target > 1) {
-      void prepareValley().catch(() => {
+      void prepareStage().catch(() => {
         if (!disposed) fail();
       });
     }
@@ -151,16 +160,16 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
     time = reduced ? goal : advance(time, goal, delta);
     const aspect = resolution.x / resolution.y;
     const v = aerial(time, aspect);
-    // Warm the terrain in the same frame as an opaque globe, before blending.
+    // Warm the stage in the same frame as an opaque globe, before blending.
     if (prepared && (!warm || time > entry)) {
-      landscape?.draw(v, 0, elapsed, true);
+      stage?.draw(v, elapsed);
       warm = true;
     }
     if (time < duration) drawPlanet(interval);
     india ??= loadIndia();
     const orbital = flight(Math.min(time, duration), aspect).altitude;
     const bridge = Math.min(1, Math.max(0, (time - entry) / (duration - entry)));
-    const height = orbital * Math.pow(v.y / 1000 / orbital, bridge * bridge * (3 - 2 * bridge));
+    const height = orbital * Math.pow(v.y / 300000 / orbital, bridge * bridge * (3 - 2 * bridge));
     onFrame(time, height);
     if (!reduced) request();
   }
@@ -185,6 +194,11 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
         ? 1
         : Math.min(1, uniforms.regionalDetail.value + delta * 2);
     }
+    const path = cloudPath(time);
+    uniforms.mist.value = path.mist;
+    uniforms.cloudDepth.value = path.depth;
+    uniforms.cloudCoverage.value = path.coverage;
+    if (path.coverage > 0) bank.render(renderer, path, elapsed);
     renderer.autoClear = time <= entry;
     renderer.render(scene, camera);
     renderer.autoClear = true;
@@ -232,7 +246,8 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
     cancelAnimationFrame(id);
     Object.values(maps).forEach((texture) => texture.dispose());
     if (india) Object.values(india).forEach((texture) => texture.dispose());
-    landscape?.dispose();
+    bank.dispose();
+    stage?.dispose();
     geometry.dispose();
     material.dispose();
     renderer.dispose();

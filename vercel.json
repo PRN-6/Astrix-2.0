@@ -21,7 +21,7 @@
       ]
     },
     {
-      "source": "/(textures|models|fonts)/(.*)",
+      "source": "/(textures|models|fonts|images)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

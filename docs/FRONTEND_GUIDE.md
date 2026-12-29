@@ -23,15 +23,15 @@ Practical conventions for working in `frontend/` (React + Vite + TypeScript + Ta
 
 ### Current Routes (Implemented)
 
-| Route         | Page             | Notes                                                                                                                                |
-| ------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `/`           | `HampiPage`      | (`journey` prop) Default Earth-to-Hampi 18-second scroll flight (`src/scenes/earth/` + lazy `src/scenes/hampi/`). Zero API requests. |
-| `/hampi`      | `HampiPage`      | Ground-level 4-stop guided Hampi tour (`src/scenes/hampi/`, `src/styles/hampi.css`). Zero API requests.                              |
-| `/earth`      | `OrbitPage`      | Alternate Earth-to-Hampi flight interface with a keyboard-accessible timeline seek slider.                                           |
-| `/foundation` | `FoundationPage` | Phase 0 brand hierarchy & live `/api/health` connectivity status dashboard.                                                          |
-| `*`           | `NotFoundPage`   | Fallback 404 route (links back to `/foundation`).                                                                                    |
+| Route         | Page             | Notes                                                                                                                                   |
+| ------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`           | `HampiPage`      | (`journey` prop) Default Earth-to-Yakshagana 15-second flight (`src/scenes/earth/` + lazy `src/scenes/yakshagana/`). Zero API requests. |
+| `/hampi`      | `HampiPage`      | Moonlit 2-stop Virupaksha riverfront view (`src/scenes/hampi/`, `src/styles/hampi.css`). Zero API requests.                             |
+| `/earth`      | `OrbitPage`      | Alternate Earth-to-Yakshagana flight interface with a keyboard-accessible timeline seek slider.                                         |
+| `/foundation` | `FoundationPage` | Phase 0 brand hierarchy & live `/api/health` connectivity status dashboard.                                                             |
+| `*`           | `NotFoundPage`   | Fallback 404 route (links back to `/foundation`).                                                                                       |
 
-`src/App.tsx` checks `canvas.getContext('webgl2')` (WebGL 2 required for the 3D scenes) and syncs `prefers-reduced-motion` into `useAppStore`.
+`src/App.tsx` checks `canvas.getContext('webgl2')` (WebGL 2 required for the 3D scenes) and syncs `prefers-reduced-motion` into `useAppStore`. `HampiPage.tsx` displays the official AJIET lockup from `frontend/public/images/college-logo.webp` (`494 × 118` transparent WebP).
 
 ---
 

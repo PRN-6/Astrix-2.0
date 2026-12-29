@@ -44,7 +44,7 @@ describe('orbital camera', () => {
     expect((previous.latitude * 180) / Math.PI).toBeCloseTo(destination.latitude);
     expect((previous.longitude * 180) / Math.PI).toBeCloseTo(destination.longitude);
   });
-  it('frames India before locking the optical axis onto Hampi through the clouds', () => {
+  it('frames India before locking the optical axis onto Karnataka through the clouds', () => {
     const india = flight(4.6, 1.6);
     expect((india.latitude * 180) / Math.PI).toBeCloseTo(20);
     expect((india.longitude * 180) / Math.PI).toBeCloseTo(78);

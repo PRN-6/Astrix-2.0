@@ -9,31 +9,30 @@ describe('frontend Phase 0 foundation', () => {
     vi.restoreAllMocks();
   });
 
-  it('connects the six chapters without a page change in the accessible view', () => {
+  it('connects Earth, India and Yakshagana without a page change in the accessible view', () => {
     render(<App />);
     expect(screen.getByRole('heading', { name: 'Earth' })).toBeVisible();
-    for (const name of ['India', 'Hampi', 'Virupaksha', 'Vittala', 'Lotus Mahal']) {
+    for (const name of ['India', 'Yakshagana']) {
       fireEvent.keyDown(window, { key: 'ArrowRight' });
       expect(screen.getByRole('heading', { name })).toBeVisible();
       expect(window.location.pathname).toBe('/');
     }
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
-    expect(screen.getByRole('heading', { name: 'Vittala' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'India' })).toBeVisible();
   });
 
-  it('offers all four locations without WebGL and cycles with the controls', () => {
+  it('offers both views of the same gateway without WebGL and cycles with the controls', () => {
     window.history.replaceState(null, '', '/hampi');
     render(<App />);
     expect(screen.getByRole('heading', { name: 'Hampi' })).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent('WebGL 2');
     fireEvent.click(screen.getByRole('button', { name: 'Previous location' }));
-    expect(screen.getByRole('heading', { name: 'Lotus Mahal' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Virupaksha' })).toBeVisible();
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     expect(screen.getByRole('heading', { name: 'Hampi' })).toBeVisible();
-    for (const name of ['Virupaksha', 'Vittala', 'Lotus Mahal']) {
-      fireEvent.click(screen.getByRole('button', { name: 'Next location' }));
-      expect(screen.getByRole('heading', { name })).toBeVisible();
-    }
+    fireEvent.click(screen.getByRole('button', { name: 'Next location' }));
+    expect(screen.getByRole('heading', { name: 'Virupaksha' })).toBeVisible();
+    expect(screen.queryByText('Vittala')).not.toBeInTheDocument();
   });
 
   it('keeps the Earth page independent of backend health and handles unavailable WebGL', () => {
