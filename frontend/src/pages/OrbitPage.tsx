@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { LoadingScreen } from '../components/LoadingScreen';
 import { useAppStore } from '../stores/appStore';
 import { endTime as duration } from '../scenes/earth/journey';
 import '../styles/orbit.css';
@@ -103,15 +104,23 @@ export function OrbitPage() {
     };
   }, []);
   const supported = useAppStore((s) => s.webglSupported);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [loading, setLoading] = useState({ progress: 0, label: 'Loading scene…' });
   const stage = useRef<HTMLDivElement>(null);
   const alt = useRef<HTMLSpanElement>(null);
   const clock = useRef<HTMLSpanElement>(null);
   const previousTime = useRef(-1);
   const seek = useRef<HTMLInputElement>(null);
+  const onProgress = useCallback((progress: number, label: string) => {
+    setLoading({ progress, label });
+  }, []);
   const onFrame = useCallback((time: number, height: number) => {
     if (!stage.current || !clock.current || !alt.current || !seek.current) return;
     const root = stage.current;
-    if (!root.hasAttribute('data-ready')) root.setAttribute('data-ready', '');
+    if (!root.hasAttribute('data-ready')) {
+      root.setAttribute('data-ready', '');
+      setSceneReady(true);
+    }
     if (previousTime.current === time) return;
     previousTime.current = time;
     seek.current.value = String(time);
@@ -125,10 +134,13 @@ export function OrbitPage() {
   }, []);
   return (
     <main className="orbital" data-failed={supported === false}>
+      {supported !== false && (
+        <LoadingScreen progress={loading.progress} label={loading.label} done={sceneReady} />
+      )}
       <div className="orbit-stage" ref={stage}>
         {supported && (
           <Suspense fallback={null}>
-            <EarthScene onFrame={onFrame} />
+            <EarthScene onFrame={onFrame} onProgress={onProgress} />
           </Suspense>
         )}
         <Controls />

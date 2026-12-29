@@ -23,9 +23,10 @@ import { createCloudBank } from './cloudBank';
 import { cloudPath } from './cloudPath';
 import fragmentShader from './planet.frag?raw';
 
-type Frame = (time: number, altitude: number) => void;
+type Frame = (time: number, altitude: number, latitudeDeg?: number, longitudeDeg?: number) => void;
+type Progress = (progress: number, label: string) => void;
 
-function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
+function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void, onProgress?: Progress) {
   const renderer = new WebGLRenderer({
     canvas,
     antialias: true,
@@ -64,7 +65,10 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
       () => {
         if (disposed) return;
         if (regional) regionalReady++;
-        else ready++;
+        else {
+          ready++;
+          onProgress?.(ready / 3, `Loading Earth textures (${ready}/3)…`);
+        }
         request();
       },
       undefined,
@@ -78,6 +82,7 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
     if (name === 'clouds' || name === 'lights' || name === 'city') texture.format = RedFormat;
     return texture;
   }
+  onProgress?.(0, 'Loading Earth textures (0/3)…');
   const maps = {
     land: load('land'),
     clouds: load('clouds'),
@@ -167,10 +172,11 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
     }
     if (time < duration) drawPlanet(interval);
     india ??= loadIndia();
-    const orbital = flight(Math.min(time, duration), aspect).altitude;
+    const orb = flight(Math.min(time, duration), aspect);
+    const orbital = orb.altitude;
     const bridge = Math.min(1, Math.max(0, (time - entry) / (duration - entry)));
     const height = orbital * Math.pow(v.y / 300000 / orbital, bridge * bridge * (3 - 2 * bridge));
-    onFrame(time, height);
+    onFrame(time, height, (orb.latitude * 180) / Math.PI, (orb.longitude * 180) / Math.PI);
     if (!reduced) request();
   }
   function drawPlanet(delta: number) {
@@ -254,16 +260,22 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
   };
 }
 
-export default function EarthScene({ onFrame }: { onFrame: Frame }) {
+export default function EarthScene({
+  onFrame,
+  onProgress,
+}: {
+  onFrame: Frame;
+  onProgress?: Progress;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const fail = () => useAppStore.getState().setWebglSupported(false);
     if (!ref.current) return;
     try {
-      return mount(ref.current, onFrame, fail);
+      return mount(ref.current, onFrame, fail, onProgress);
     } catch {
       fail();
     }
-  }, [onFrame]);
+  }, [onFrame, onProgress]);
   return <canvas ref={ref} className="orbit-canvas" aria-hidden="true" />;
 }

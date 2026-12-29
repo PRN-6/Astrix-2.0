@@ -1,11 +1,21 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { LoadingScreen } from '../components/LoadingScreen';
 import { useAppStore } from '../stores/appStore';
 import { stops } from '../scenes/hampi/tour';
 import { chapters, chapterAt, endTime } from '../scenes/earth/journey';
 import '../styles/hampi.css';
 const Flight = lazy(() => import('../scenes/earth/EarthScene'));
 const Landscape = lazy(() => import('../scenes/hampi/HampiScene'));
+
+const ALT_NUMBER = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const RULER_TICKS = Array.from({ length: 41 }, (_, i) => i);
+
+function formatCoords(lat: number, lon: number): string {
+  const ns = lat >= 0 ? 'N' : 'S';
+  const ew = lon >= 0 ? 'E' : 'W';
+  return `${Math.abs(lat).toFixed(2)}° ${ns}  ${Math.abs(lon).toFixed(2)}° ${ew}`;
+}
 
 function Arrow({ back = false }: { back?: boolean }) {
   return (
@@ -31,9 +41,15 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
   const locations = journey ? chapters : stops;
   const lastStop = locations.length - 1;
   const readout = useRef<HTMLSpanElement>(null);
+  const altValue = useRef<HTMLSpanElement>(null);
+  const altUnit = useRef<HTMLSpanElement>(null);
+  const altCoords = useRef<HTMLSpanElement>(null);
+  const altRuler = useRef<HTMLDivElement>(null);
   const webgl = useAppStore((s) => s.webglSupported);
   const reduced = useAppStore((s) => s.prefersReducedMotion);
   const [failed, setFailed] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [loading, setLoading] = useState({ progress: 0, label: 'Loading scene…' });
   const [index, setIndex] = useState(0);
   const [full, setFull] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
@@ -41,9 +57,14 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
   const current = useRef(0);
   const fallback = failed || webgl === false;
   const showError = useCallback(() => setFailed(true), []);
+  const onProgress = useCallback((progress: number, label: string) => {
+    setLoading({ progress, label });
+  }, []);
   const onFrame = useCallback((next: number) => {
-    if (stage.current && !stage.current.hasAttribute('data-ready'))
+    if (stage.current && !stage.current.hasAttribute('data-ready')) {
       stage.current.setAttribute('data-ready', '');
+      setSceneReady(true);
+    }
     if (next !== current.current) {
       current.current = next;
       setIndex(next);
@@ -52,7 +73,7 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
   const previous = useRef(-1);
   const [atStage, setAtStage] = useState(false);
   const onFlight = useCallback(
-    (time: number, km: number) => {
+    (time: number, km: number, latDeg?: number, lonDeg?: number) => {
       if (previous.current === time) return;
       const atEnd = time >= endTime - 0.1;
       const wasAtEnd = previous.current >= endTime - 0.1;
@@ -61,10 +82,28 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
       onFrame(chapterAt(time));
       if (readout.current) {
         const text =
-          time < 8
-            ? Math.round(km).toLocaleString('en-US') + ' km above Earth'
-            : 'Mangaluru, India';
+          time < 8 ? (time < 3.65 ? 'From orbit' : 'Coastal Karnataka') : 'Mangaluru, India';
         if (readout.current.textContent !== text) readout.current.textContent = text;
+      }
+      if (altValue.current && altUnit.current) {
+        const inMeters = km < 1;
+        const formatted = ALT_NUMBER.format(Math.max(0, Math.round(inMeters ? km * 1000 : km)));
+        const unit = inMeters ? 'M' : 'KM';
+        if (altValue.current.textContent !== formatted) altValue.current.textContent = formatted;
+        if (altUnit.current.textContent !== unit) altUnit.current.textContent = unit;
+      }
+      if (altCoords.current && latDeg !== undefined && lonDeg !== undefined) {
+        const coords = formatCoords(latDeg, lonDeg);
+        if (altCoords.current.textContent !== coords) altCoords.current.textContent = coords;
+      }
+      if (altRuler.current) {
+        const progress = Math.max(0, Math.min(1, time / endTime));
+        altRuler.current.style.setProperty('--alt-progress', String(progress));
+        if (time > 0.05) {
+          altRuler.current.setAttribute('data-visible', 'true');
+        } else {
+          altRuler.current.removeAttribute('data-visible');
+        }
       }
       if (stage.current) {
         const fade = time < 8 ? (6.95 - time) / 0.75 : (time - 11.95) / 1.3;
@@ -108,6 +147,9 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
   const stop = locations[index]!;
   return (
     <main className="hampi" data-journey={journey} data-fallback={fallback}>
+      {!fallback && (
+        <LoadingScreen progress={loading.progress} label={loading.label} done={sceneReady} />
+      )}
       <div
         className="hampi-stage"
         data-aerial={journey && index >= 2 && !fallback ? '' : undefined}
@@ -116,9 +158,9 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
         {webgl && !failed && (
           <Suspense fallback={null}>
             {journey ? (
-              <Flight onFrame={onFlight} />
+              <Flight onFrame={onFlight} onProgress={onProgress} />
             ) : (
-              <Landscape onFrame={onFrame} onError={showError} />
+              <Landscape onFrame={onFrame} onError={showError} onProgress={onProgress} />
             )}
           </Suspense>
         )}
@@ -177,11 +219,19 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
           )}
         </header>
         <div className="hampi-caption" key={index} aria-live="polite">
-          <p>
-            <i />
-            {stop.place}
-          </p>
-          <h1>{stop.name}</h1>
+          {!(journey && index === 0) && (
+            <p>
+              <i />
+              {stop.place}
+            </p>
+          )}
+          {journey && index === 0 ? (
+            <h1 className="hampi-title-astrix">
+              <span>AJ-ASTRIX</span> <span className="hampi-title-year">2027</span>
+            </h1>
+          ) : (
+            <h1>{stop.name}</h1>
+          )}
           {fallback && (
             <>
               <div>{stop.description}</div>
@@ -192,8 +242,30 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
             </>
           )}
         </div>
+        {journey && !fallback && (
+          <aside className="hampi-altimeter" aria-hidden="true" ref={altRuler}>
+            <div className="hampi-alt-readout">
+              <div className="hampi-alt-label">Altitude</div>
+              <div className="hampi-alt-value">
+                <span ref={altValue}>7,800</span>
+                <small ref={altUnit}>KM</small>
+              </div>
+              <span className="hampi-alt-coords" ref={altCoords}>
+                16.62° N 12.03° E
+              </span>
+            </div>
+            <div className="hampi-alt-ruler">
+              <div className="hampi-alt-ticks">
+                {RULER_TICKS.map((tick) => (
+                  <i key={tick} data-major={tick % 5 === 0 ? '' : undefined} />
+                ))}
+              </div>
+              <div className="hampi-alt-marker" />
+            </div>
+          </aside>
+        )}
         <footer className="hampi-bottom">
-          <span ref={readout}>{journey ? '7,800 km above Earth' : '15° 20′ N   76° 28′ E'}</span>
+          <span ref={readout}>{journey ? 'From orbit' : '15° 20′ N   76° 28′ E'}</span>
           {!fallback && (
             <div className="hampi-hint">
               <svg width="16" height="24" viewBox="0 0 16 24" stroke="currentColor" fill="none">

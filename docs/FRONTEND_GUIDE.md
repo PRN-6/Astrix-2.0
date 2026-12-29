@@ -6,18 +6,18 @@ Practical conventions for working in `frontend/` (React + Vite + TypeScript + Ta
 
 ## 1. Key Folder Conventions
 
-| Directory                | Purpose                   | What Belongs Here                                                             |
-| ------------------------ | ------------------------- | ----------------------------------------------------------------------------- |
-| `src/pages/`             | Route-level shells        | Thin composition pages combining sections, features, and lazy scenes          |
-| `src/sections/`          | Narrative homepage bands  | Editorial sections (About YUGANTAR, ASTRA, TATVA, Contact, Footer)            |
-| `src/scenes/`            | Three.js / R3F canvases   | Lazy-loaded 3D environments (see `3D_DEVELOPMENT_GUIDE.md`)                   |
-| `src/components/`        | Shared domain-agnostic UI | Buttons, modals, form fields, `ErrorBoundary`, `WebGLFallback`, loaders       |
-| `src/features/<domain>/` | Vertical feature slices   | `events/`, `registration/`, `payment/`, `admin/` (components, hooks, helpers) |
-| `src/services/`          | HTTP API layer            | `apiClient.ts` + typed endpoint wrappers (`eventsApi.ts`, etc.)               |
-| `src/stores/`            | Client-only UI state      | Zustand stores (`appStore.ts` — nav, reduced motion, WebGL state, toasts)     |
-| `src/hooks/`             | Cross-feature hooks       | e.g., `useReducedMotion`, `useWebGLSupport`, `useDebounce`                    |
-| `src/utils/`             | Pure helpers              | `env.ts` (Zod-validated `VITE_*` vars), formatting helpers                    |
-| `src/styles/`            | Global styles             | Tailwind entry and CSS custom properties from `DESIGN_SYSTEM.md`              |
+| Directory                | Purpose                   | What Belongs Here                                                               |
+| ------------------------ | ------------------------- | ------------------------------------------------------------------------------- |
+| `src/pages/`             | Route-level shells        | Thin composition pages combining sections, features, and lazy scenes            |
+| `src/sections/`          | Narrative homepage bands  | Editorial sections (About YUGANTAR, ASTRA, TATVA, Contact, Footer)              |
+| `src/scenes/`            | Three.js / R3F canvases   | Lazy-loaded 3D environments (see `3D_DEVELOPMENT_GUIDE.md`)                     |
+| `src/components/`        | Shared domain-agnostic UI | Buttons, modals, form fields, `ErrorBoundary`, `WebGLFallback`, `LoadingScreen` |
+| `src/features/<domain>/` | Vertical feature slices   | `events/`, `registration/`, `payment/`, `admin/` (components, hooks, helpers)   |
+| `src/services/`          | HTTP API layer            | `apiClient.ts` + typed endpoint wrappers (`eventsApi.ts`, etc.)                 |
+| `src/stores/`            | Client-only UI state      | Zustand stores (`appStore.ts` — nav, reduced motion, WebGL state, toasts)       |
+| `src/hooks/`             | Cross-feature hooks       | e.g., `useReducedMotion`, `useWebGLSupport`, `useDebounce`                      |
+| `src/utils/`             | Pure helpers              | `env.ts` (Zod-validated `VITE_*` vars), formatting helpers                      |
+| `src/styles/`            | Global styles             | Tailwind entry and CSS custom properties from `DESIGN_SYSTEM.md`                |
 
 > **Rule:** Never duplicate domain enums or validation schemas inside `frontend/src/types/`. Import them from `@astrix/shared`.
 
@@ -31,7 +31,7 @@ Practical conventions for working in `frontend/` (React + Vite + TypeScript + Ta
 | `/foundation` | `FoundationPage` | Phase 0 brand hierarchy & live `/api/health` connectivity status dashboard.                                                             |
 | `*`           | `NotFoundPage`   | Fallback 404 route (links back to `/foundation`).                                                                                       |
 
-`src/App.tsx` checks `canvas.getContext('webgl2')` (WebGL 2 required for the 3D scenes) and syncs `prefers-reduced-motion` into `useAppStore`. `HampiPage.tsx` displays the official AJIET lockup from `frontend/public/images/college-logo.webp` (`494 × 118` transparent WebP).
+`src/App.tsx` checks `canvas.getContext('webgl2')` (WebGL 2 required for the 3D scenes) and syncs `prefers-reduced-motion` into `useAppStore`. `HampiPage.tsx` displays the official AJIET lockup from `frontend/public/images/college-logo.webp` (`494 × 118` transparent WebP), opens on `/` with the stacked **`AJ-ASTRIX` / `2027`** title (self-hosted `Teko` WOFF2 in `frontend/public/fonts/`), reveals a full-height right-edge altimeter HUD once scrolling starts, and uses `LoadingScreen.tsx` to track real chunk + texture progress.
 
 ---
 
