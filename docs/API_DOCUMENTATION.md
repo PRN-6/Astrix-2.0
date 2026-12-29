@@ -151,13 +151,3 @@ Not implemented in Phase 0. High-level planned endpoints (see [QR_CHECKIN.md](./
 | `POST` | `/api/admin/checkin/scan`                   | `SUPER_ADMIN`, `ADMIN`, `EVENT_MANAGER` (scoped) | Atomic QR token check-in (`200` / `409 ALREADY_CHECKED_IN`) |
 | `POST` | `/api/admin/certificates/issue`             | `SUPER_ADMIN`, `ADMIN`                           | Queue batch certificate generation (`202 Accepted`)         |
 | `GET`  | `/api/certificates/verify/:certificateCode` | Public (rate limited)                            | Minimal non-PII authenticity check                          |
-
-### 3.7 QR Check-In & Certificates — Planned (Phase 8)
-
-Not implemented in Phase 0. High-level planned endpoints (see [QR_CHECKIN.md](./QR_CHECKIN.md) and [CERTIFICATE_SYSTEM.md](./CERTIFICATE_SYSTEM.md)):
-
-| Method | Path                                          | Access                                           | Purpose                                                          |
-| ------ | --------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------- |
-| `POST` | `/api/admin/checkin/scan`                     | `SUPER_ADMIN`, `ADMIN`, `EVENT_MANAGER` (scoped) | Atomic QR token check-in (`200` / `409 ALREADY_CHECKED_IN`)      |
-| `POST` | `/api/admin/certificates/issue`               | `SUPER_ADMIN`, `ADMIN`                           | Queue batch certificate generation (`202 Accepted`)              |
-| `GET`  | `/api/certificates/verify/:certificateCode`   | Public (rate limited)                            | Minimal non-PII authenticity check                               |
