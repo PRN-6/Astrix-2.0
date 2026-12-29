@@ -110,11 +110,11 @@ Keep state in the simplest layer that fits:
 
 ## 9. Common Frontend Pitfalls
 
-| Pitfall                                      | Correct Pattern                                               |
-| -------------------------------------------- | ------------------------------------------------------------- |
-| Importing Node-only packages in `src/`       | Keep shared code browser-safe in `@astrix/shared`             |
-| Leaving `console.log` debugging lines        | Remove before PR; ESLint checks apply                         |
-| Hardcoding event names, fees, or dates       | Fetch from `GET /api/events` (Phase 4+)                       |
-| Coupling business rules inside JSX           | Extract logic to feature hooks/services or `@astrix/shared`   |
-| Storing auth JWT in `localStorage`           | Rely on backend HttpOnly session cookies + `GET /api/auth/me` |
-| Blocking registration UI behind WebGL canvas | Render DOM routes independently of WebGL initialization       |
+| Pitfall                                      | Correct Pattern                                                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Importing Node-only packages in `src/`       | Keep shared code browser-safe in `@astrix/shared`                                                                  |
+| Leaving `console.log` debugging lines        | Remove before PR; ESLint checks apply (only the intentional boot greeting in `src/main.tsx` uses a scoped disable) |
+| Hardcoding event names, fees, or dates       | Fetch from `GET /api/events` (Phase 4+)                                                                            |
+| Coupling business rules inside JSX           | Extract logic to feature hooks/services or `@astrix/shared`                                                        |
+| Storing auth JWT in `localStorage`           | Rely on backend HttpOnly session cookies + `GET /api/auth/me`                                                      |
+| Blocking registration UI behind WebGL canvas | Render DOM routes independently of WebGL initialization                                                            |
