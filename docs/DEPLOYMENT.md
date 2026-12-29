@@ -11,7 +11,7 @@
 | Database                      | **MongoDB Atlas**                                                             | M0 Free Tier initially; upgrade to Flex/M10 if CPU/connections/backups require it near fest launch                    |
 | Image Storage                 | **Cloudinary**                                                                | Authenticated/private folder for payment receipts; separate folder for public event banners                           |
 | Email Delivery                | **Brevo**                                                                     | Verified custom sender domain with SPF/DKIM/DMARC                                                                     |
-| Source Control & CI           | **GitHub** (+ GitHub Actions in Phase 8)                                      | Protected `main` branch with lint, typecheck, test, build gates                                                       |
+| Source Control & CI           | **GitHub** (GitHub Actions active via `.github/workflows/`)                   | Protected `main` branch with lint, typecheck, test, build gates                                                       |
 
 ## 2. Environment Variables Reference
 
@@ -81,8 +81,29 @@ Local URLs:
 
 ### Build Commands (Monorepo)
 
-- **Vercel (Frontend):** Root directory = repo root (or install at root), Build command = `npm run build:shared && npm run build:frontend`, Output directory = `frontend/dist`. Add SPA fallback rewrite (`/* -> /index.html`).
-- **Node Host (Backend):** Build command = `npm run build:shared && npm run build:backend`, Start command = `npm run start -w @astrix/backend`.
+- **Vercel (Frontend):** Configured in root [`vercel.json`](../vercel.json) and [`.vercelignore`](../.vercelignore).
+  - **Root Directory:** leave **blank** (repository root) so `npm ci` resolves workspaces and builds `@astrix/shared` before `@astrix/frontend`.
+  - **Install Command:** `npm ci`
+  - **Build Command:** `npm run build:shared && npm run build:frontend`
+  - **Output Directory:** `frontend/dist`
+  - **Node.js Version:** `22.x` (matches `engines.node >= 22.22.2` and CI)
+  - **SPA Rewrites:** Client-side routes rewrite to `/index.html`, excluding `/assets/`, `/textures/`, `/models/`, `/images/`, `/fonts/`, `favicon.ico`, `robots.txt`, and `sitemap.xml` so missing static assets still return `404`.
+  - **Security & Caching Headers:** Immutable 1-year cache on Vite-hashed `/assets/*`; 1-day + SWR cache on unhashed `/textures/*`, `/models/*`, and `/fonts/*`; `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy: camera=(self), microphone=(), geolocation=()` (`camera=(self)` allows the planned Phase 8 QR scanner).
+  - **Environment Variables:** Set `VITE_API_URL` in Vercel Project Settings once the backend API is deployed (never add MongoDB, Cloudinary, Brevo, or session secrets to Vercel frontend env vars). Until a backend is deployed, standalone frontend scenes work without it and `/foundation` honestly reports the backend as unreachable.
+  - **Note on Source Maps:** `frontend/vite.config.ts` currently sets `sourcemap: true` for debugging; review whether to switch to `hidden` or `false` before Phase 9 production launch.
+- **Node Host (Backend):** Build command = `npm run build:shared && npm run build:backend`, Start command = `npm run start -w @astrix/backend`. (Vercel hosts only the static Vite frontend; deploy Express + MongoDB + email worker to a separate Node host.)
+
+### First-Time Vercel Publish Steps
+
+1. Sign in to [Vercel](https://vercel.com) and click **Add New → Project**.
+2. Import **`PRN-6/Astrix-2.0`** from GitHub.
+3. Keep **Root Directory** blank (root `vercel.json` auto-configures Framework `Vite`, Install, Build, and Output Directory).
+4. Set **Node.js Version** to **`22.x`** under **Project Settings → Build & Development Settings** (if not auto-detected from `package.json` `engines`).
+5. Under **Environment Variables**, optionally add `VITE_API_URL` for Production/Preview once the backend API is live (no secrets!).
+6. Click **Deploy**. Every PR will automatically generate a Preview URL; merges to `main` deploy Production.
+7. Optionally install CLI locally (`npx vercel`) to test links/previews — `.vercel/` is already gitignored.
+
+_(Once the Vercel domain is live, add its exact origin to `FRONTEND_URL` on the backend host so CORS and cookies allow requests from it.)_
 
 ### Monitoring & Incident Response
 
