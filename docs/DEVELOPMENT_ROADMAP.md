@@ -39,8 +39,8 @@ _(Phases 1–2 and Phase 3 can advance cleanly in parallel once Phase 0 is appro
 
 ### Phase 0 — Repository Setup & Documentation _(Current)_
 
-- **Objective:** Establish a maintainable, secure, 3-developer-ready monorepo with zero premature feature code.
-- **Deliverables:** npm workspaces (`shared`, `frontend`, `backend`), strict TypeScript, ESLint/Prettier, Vitest setup, `AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, 17 technical docs under `docs/`, `.github/` templates & CI workflows, `.env.example` templates, and minimal runnable entrypoints (`/api/health`).
+- **Objective:** Establish a maintainable, secure, 3-developer-ready monorepo with zero premature fest feature code.
+- **Deliverables:** npm workspaces (`shared`, `frontend`, `backend`), strict TypeScript, ESLint/Prettier, Vitest setup, `AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, 17 technical docs under `docs/`, `.github/` templates & CI workflows, `.env.example` templates, and minimal runnable entrypoints (`/api/health` + `/foundation`). _(Note: a standalone Earth — Orbital WebGL 2 prototype was also added at `/`; see [ARCHITECTURE.md](./ARCHITECTURE.md#earth-experience) and [3D_DEVELOPMENT_GUIDE.md](./3D_DEVELOPMENT_GUIDE.md#8-existing-prototype-standalone-earth--orbital-srcscenesearth).)_
 - **Dependencies:** None.
 - **Acceptance Criteria:** Dependencies install cleanly; `npm run build`, `npm run typecheck`, `npm run lint`, `npm run format:check`, and `npm test` pass; frontend and backend start locally; GitHub Actions workflows validate cleanly.
 
