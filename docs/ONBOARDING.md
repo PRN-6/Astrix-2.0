@@ -30,12 +30,12 @@ This is an **npm workspaces monorepo** using native ESM (`"type": "module"`) and
 
 ## 3. Install Prerequisites
 
-| Tool        | Required Version                                                                                                                                                                        | Check Command                         |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| **Node.js** | `>= 22.22.2` (or `>= 24.15.0` / `>= 26.0.0`) — required by `vitest` & `jsdom` in `package-lock.json` (note: root `engines` currently declares `>=20.0.0`; tested locally on `v26.15.1`) | `node -v`                             |
-| **npm**     | `>= 10.0.0` (ships with Node.js)                                                                                                                                                        | `npm -v` (or `npm.cmd -v` on Windows) |
-| **Git**     | Latest stable                                                                                                                                                                           | `git --version`                       |
-| **Editor**  | VS Code recommended (extensions: ESLint, Prettier, Tailwind CSS IntelliSense)                                                                                                           | —                                     |
+| Tool        | Required Version                                                                                                                                      | Check Command                         |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| **Node.js** | `>= 22.22.2` (or `>= 24.15.0` / `>= 26.0.0`) — enforced in root `package.json` `engines` and matched to CI (`22.x` LTS; tested locally on `v26.15.1`) | `node -v`                             |
+| **npm**     | `>= 10.0.0` (ships with Node.js)                                                                                                                      | `npm -v` (or `npm.cmd -v` on Windows) |
+| **Git**     | Latest stable                                                                                                                                         | `git --version`                       |
+| **Editor**  | VS Code recommended (extensions: ESLint, Prettier, Tailwind CSS IntelliSense)                                                                         | —                                     |
 
 Optional tools (needed only when working on specific phases):
 
@@ -56,21 +56,19 @@ If PowerShell prints `running scripts is disabled on this system` when running `
 
 ## 4. Clone the Repository
 
-Replace `<ORG_OR_OWNER>` and `<REPO_NAME>` with the real GitHub repository URL once created.
-
 **Linux / macOS (Bash/Zsh):**
 
 ```bash
-git clone https://github.com/<ORG_OR_OWNER>/<REPO_NAME>.git
-cd <REPO_NAME>
+git clone https://github.com/PRN-6/Astrix2.0.git
+cd Astrix2.0
 git checkout develop
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-git clone https://github.com/<ORG_OR_OWNER>/<REPO_NAME>.git
-Set-Location <REPO_NAME>
+git clone https://github.com/PRN-6/Astrix2.0.git
+Set-Location Astrix2.0
 git checkout develop
 ```
 

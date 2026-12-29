@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Onboarding Guide
-    url: https://github.com/<ORG_OR_OWNER>/<REPO_NAME>/blob/main/docs/ONBOARDING.md
+    url: https://github.com/PRN-6/Astrix2.0/blob/main/docs/ONBOARDING.md
     about: New developer setup instructions (Windows, Linux, macOS)
   - name: Security Reporting Policy
-    url: https://github.com/<ORG_OR_OWNER>/<REPO_NAME>/blob/main/docs/SECURITY.md
+    url: https://github.com/PRN-6/Astrix2.0/blob/main/docs/SECURITY.md
     about: Do not report vulnerabilities publicly — follow private reporting instructions

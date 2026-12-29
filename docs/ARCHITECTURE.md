@@ -4,30 +4,32 @@
 
 AJ ASTRIX 2.0 (YUGANTAR 2027) is built as a modular client-server monorepo with a strict trust boundary between the public browser client and the authoritative backend API.
 
-```text
-                  STUDENTS / VISITORS / ADMINS
-                                |
-                                v
-               REACT + THREE.JS FRONTEND (Vercel)
-          [Public 3D Experience | Registration | Admin UI]
-                                |
-                       HTTPS REST + Cookies
-                                v
-               EXPRESS REST API (Node.js Host)
-        [Helmet | CORS | Rate Limit | Auth/RBAC | Zod | Pino]
-                                |
-               +----------------+----------------+
-               |                |                |
-               v                v                v
-        MongoDB Atlas      Cloudinary        Brevo API
-        (Data + Queue)   (Private Receipts)  (Email Delivery)
-               |                |                |
-               v                v                v
-        Events, Teams,   Authenticated       Transactional &
-        Payments, Logs   Signed URLs         Bulk Announcements
+> **Status:** Only the Phase 0 monorepo foundation, minimal frontend shell, and `GET /api/health` endpoint exist today. Database models, authentication, events, registration, payments, Cloudinary, Brevo, QR check-in, certificates, and 3D scenes are **planned** for Phases 1–9.
+
+```mermaid
+flowchart TB
+    Users["Students / Visitors / Admins"]
+    Frontend["React + Vite + Three.js Frontend\n(Vercel — planned Phases 1–2, 4–8)"]
+    API["Express 5 REST API\n(Node.js Host — Helmet, CORS, Rate Limit, Auth/RBAC, Zod, Pino)"]
+    Mongo[("MongoDB Atlas\n(Data, Email Queue, Audit Logs)")]
+    Cloudinary[("Cloudinary\n(Private Authenticated Receipts)")]
+    Brevo["Brevo API\n(Transactional & Bulk Email)"]
+
+    Users -->|HTTPS| Frontend
+    Frontend -->|HTTPS REST + HttpOnly Cookies| API
+    API -->|Mongoose| Mongo
+    API -->|Server-Side Upload & Signed URLs| Cloudinary
+    API -->|Background Worker| Brevo
 ```
 
 **Core trust invariant:** The frontend never connects directly to MongoDB, Cloudinary secrets, or Brevo. All business rules (pricing, capacity, duplicates, team constraints, RBAC, and payment status transitions) live exclusively in the backend.
+
+### Directory Structure Adjustments (vs. Generic Starter Template)
+
+The repository uses a slightly refined layout for better domain cohesion and zero unused folders:
+
+- **Backend:** Domain code lives under `backend/src/modules/<domain>/` (`routes`, `validation`, `controller`, `service`) instead of global `controllers/` folders, keeping related code together across a 3-developer team. Middleware uses singular `backend/src/middleware/`.
+- **Frontend:** Uses `scenes/` (lazy-loaded Three.js/R3F), `sections/` (editorial narrative bands), `services/` (typed HTTP clients instead of generic `lib/`), `utils/` (pure helpers & env validation), and `public/{models,textures,images,fonts}/` for static/3D assets. Empty `layouts/`, `routes/`, and `assets/` directories are deferred until Phase 1/2 actually introduces files for them.
 
 ## 2. Monorepo Workspace Layout
 

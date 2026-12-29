@@ -173,7 +173,10 @@ astrix-2.0/
   - Mongoose models or indexes → `docs/DATABASE_SCHEMA.md`
   - REST endpoints, payloads, or error codes → `docs/API_DOCUMENTATION.md`
   - Auth, uploads, CORS, cookies, or secrets → `docs/SECURITY.md`
+  - Manual payment flow, receipts, or verification → `docs/PAYMENT_SYSTEM.md`
   - Brevo templates, queue logic, or consent flow → `docs/EMAIL_SYSTEM.md`
+  - QR passes, gate check-in, or certificates → `docs/QR_CHECKIN.md`, `docs/CERTIFICATE_SYSTEM.md`
   - Hosting, env vars, backups, or CI/CD → `docs/DEPLOYMENT.md`
   - Phase milestones or completion status → `docs/DEVELOPMENT_ROADMAP.md`
+  - Team ownership, onboarding, or workflow → `docs/TEAM_ROLES.md`, `docs/ONBOARDING.md`, `CONTRIBUTING.md`
 - For every major feature delivered, explain: what was implemented, why it is needed, affected files, how it works, and how to test it.
