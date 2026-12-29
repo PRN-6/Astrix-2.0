@@ -12,7 +12,7 @@ describe('frontend Phase 0 foundation', () => {
   it('connects Earth, India and Yakshagana without a page change in the accessible view', () => {
     render(<App />);
     expect(screen.getByRole('heading', { name: 'AJ-ASTRIX 2027' })).toBeVisible();
-    for (const name of ['India', 'Yakshagana']) {
+    for (const name of ['India', 'TATVA']) {
       fireEvent.keyDown(window, { key: 'ArrowRight' });
       expect(screen.getByRole('heading', { name })).toBeVisible();
       expect(window.location.pathname).toBe('/');

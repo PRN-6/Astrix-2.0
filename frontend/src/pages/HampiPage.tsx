@@ -8,6 +8,20 @@ import '../styles/hampi.css';
 const Flight = lazy(() => import('../scenes/earth/EarthScene'));
 const Landscape = lazy(() => import('../scenes/hampi/HampiScene'));
 
+const MENU_ITEMS = [
+  { label: 'Events', status: 'Coming soon' },
+  { label: 'Team', status: 'Coming soon' },
+  { label: 'About', status: 'Coming soon' },
+  { label: 'FAQ', status: 'Coming soon' },
+  { label: 'Register', status: 'Coming soon', accent: true },
+] as const;
+
+const QUICK_NAV_ITEMS = [
+  { label: 'Events', meta: 'COMING SOON' },
+  { label: 'About', meta: 'COMING SOON' },
+  { label: 'FAQ', meta: 'COMING SOON' },
+] as const;
+
 const ALT_NUMBER = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const RULER_TICKS = Array.from({ length: 41 }, (_, i) => i);
 const AUTO_FLIGHT_MS = 9500;
@@ -21,6 +35,98 @@ function formatCoords(lat: number, lon: number): string {
   const ns = lat >= 0 ? 'N' : 'S';
   const ew = lon >= 0 ? 'E' : 'W';
   return `${Math.abs(lat).toFixed(2)}° ${ns}  ${Math.abs(lon).toFixed(2)}° ${ew}`;
+}
+
+function TatvaLotus() {
+  return (
+    <svg className="tatva-lotus" viewBox="0 0 160 112" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient
+          id="tatvaGold"
+          x1="80"
+          y1="6"
+          x2="80"
+          y2="108"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#fff2c6" />
+          <stop offset="48%" stopColor="#f0b652" />
+          <stop offset="100%" stopColor="#a85e16" />
+        </linearGradient>
+        <linearGradient
+          id="tatvaHighlight"
+          x1="80"
+          y1="10"
+          x2="80"
+          y2="96"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#fff8df" />
+          <stop offset="100%" stopColor="#c97e2a" />
+        </linearGradient>
+      </defs>
+      {/* Outer left & right sweeping petals */}
+      <path
+        d="M78 104C58 95 27 83 18 58C35 55 56 64 70 86C61 68 46 57 28 60C38 78 59 90 78 100Z"
+        fill="url(#tatvaGold)"
+      />
+      <path
+        d="M82 104C102 95 133 83 142 58C125 55 104 64 90 86C99 68 114 57 132 60C122 78 101 90 82 100Z"
+        fill="url(#tatvaGold)"
+      />
+      {/* Mid left & right flame petals */}
+      <path
+        d="M75 94C58 77 45 56 49 27C64 36 74 56 76 80C68 58 61 42 53 33C52 54 61 73 75 90Z"
+        fill="url(#tatvaGold)"
+      />
+      <path
+        d="M85 94C102 77 115 56 111 27C96 36 86 56 84 80C92 58 99 42 107 33C108 54 99 73 85 90Z"
+        fill="url(#tatvaGold)"
+      />
+      {/* Outer strokes defining crisp bevelled rims */}
+      <path
+        d="M78 104C58 95 27 83 18 58C35 55 56 64 70 86"
+        stroke="url(#tatvaHighlight)"
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <path
+        d="M82 104C102 95 133 83 142 58C125 55 104 64 90 86"
+        stroke="url(#tatvaHighlight)"
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <path
+        d="M75 94C58 77 45 56 49 27C64 36 74 56 76 80"
+        stroke="url(#tatvaHighlight)"
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <path
+        d="M85 94C102 77 115 56 111 27C96 36 86 56 84 80"
+        stroke="url(#tatvaHighlight)"
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      {/* Central tall flame petal */}
+      <path
+        d="M80 7C62 29 56 58 80 94C104 58 98 29 80 7ZM80 28C89 44 90 61 80 80C70 61 71 44 80 28Z"
+        fill="url(#tatvaGold)"
+        fillRule="evenodd"
+        stroke="url(#tatvaHighlight)"
+        strokeWidth="2.4"
+        strokeLinejoin="round"
+      />
+      {/* Inner core flame */}
+      <path d="M80 41C74 53 74 65 80 77C86 65 86 53 80 41Z" fill="url(#tatvaHighlight)" />
+      {/* Base diamond point */}
+      <path d="M80 108L74 96L80 100L86 96L80 108Z" fill="url(#tatvaHighlight)" />
+    </svg>
+  );
 }
 
 function Arrow({ back = false }: { back?: boolean }) {
@@ -57,7 +163,6 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
   const [sceneReady, setSceneReady] = useState(false);
   const [loading, setLoading] = useState({ progress: 0, label: 'Loading scene…' });
   const [index, setIndex] = useState(0);
-  const [full, setFull] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
   const current = useRef(0);
@@ -270,16 +375,13 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
     };
   }, [journey, fallback, sceneReady, reduced]);
   useEffect(() => {
-    const change = () => setFull(Boolean(document.fullscreenElement));
     const key = (e: KeyboardEvent) => {
       if (menu.current?.open) return;
       if (e.key === 'ArrowRight') go(index + 1);
       if (e.key === 'ArrowLeft') go(index - 1);
     };
-    document.addEventListener('fullscreenchange', change);
     window.addEventListener('keydown', key);
     return () => {
-      document.removeEventListener('fullscreenchange', change);
       window.removeEventListener('keydown', key);
     };
   }, [go, index]);
@@ -315,51 +417,28 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
               decoding="async"
             />
           </div>
-          <button className="hampi-chapters" onClick={() => menu.current?.showModal()}>
+          <button
+            className="hampi-round hampi-burger"
+            aria-label="Open menu"
+            onClick={() => menu.current?.showModal()}
+          >
             <svg
-              width="18"
-              height="18"
-              viewBox="0 0 18 18"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
               aria-hidden="true"
             >
-              <path d="M1 4h16M1 9h16M1 14h16" />
+              <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
-            Locations
           </button>
-          {document.fullscreenEnabled && (
-            <button
-              className="hampi-round"
-              aria-label={full ? 'Exit fullscreen' : 'Enter fullscreen'}
-              onClick={() =>
-                void (
-                  full ? document.exitFullscreen() : document.documentElement.requestFullscreen()
-                ).catch(() => setFull(Boolean(document.fullscreenElement)))
-              }
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="19"
-                height="19"
-                stroke="currentColor"
-                fill="none"
-                strokeWidth="1.6"
-              >
-                <path
-                  d={
-                    full
-                      ? 'M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4'
-                      : 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5'
-                  }
-                />
-              </svg>
-            </button>
-          )}
         </header>
         {!(journey && index === 1 && !fallback) && (
           <div className="hampi-caption" key={index} aria-live="polite">
-            {!(journey && index === 0) && (
+            {!(journey && (index === 0 || index === 2)) && (
               <p>
                 <i />
                 {stop.place}
@@ -369,6 +448,12 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
               <h1 className="hampi-title-astrix">
                 <span>AJ-ASTRIX</span> <span className="hampi-title-year">2027</span>
               </h1>
+            ) : journey && index === 2 ? (
+              <div className="tatva-lockup">
+                <TatvaLotus />
+                <h1 className="tatva-wordmark">TATVA</h1>
+                <span className="tatva-tagline">EXPLORE • EXPRESS • EVOLVE</span>
+              </div>
             ) : (
               <h1>{stop.name}</h1>
             )}
@@ -405,6 +490,21 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
             </div>
           </aside>
         )}
+        {journey && index === 2 && !fallback && (
+          <nav className="stage-quick-nav" aria-label="Quick links">
+            {QUICK_NAV_ITEMS.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                className="stage-quick-row"
+                onClick={() => menu.current?.showModal()}
+              >
+                <span className="stage-quick-label">{item.label}</span>
+                <span className="stage-quick-meta">{item.meta}</span>
+              </button>
+            ))}
+          </nav>
+        )}
         <footer className="hampi-bottom">
           <span ref={readout}>{journey ? 'From orbit' : '15° 20′ N   76° 28′ E'}</span>
           {!fallback && (
@@ -416,87 +516,100 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
               {(journey ? atStage : index === lastStop) ? 'Scroll back up' : 'Scroll to explore'}
             </div>
           )}
-          <nav aria-label="Tour controls">
-            <div className="hampi-count">
-              0{index + 1}
-              <span>
-                <i style={{ width: ((index + 1) * 100) / locations.length + '%' }} />
-              </span>
-              0{locations.length}
-            </div>
-            <button
-              className="hampi-round"
-              aria-label="Previous location"
-              onClick={() => go(index - 1)}
-            >
-              <Arrow back />
-            </button>
-            <button
-              className="hampi-round"
-              aria-label="Next location"
-              onClick={() => go(index + 1)}
-            >
-              <Arrow />
-            </button>
-          </nav>
-        </footer>
-        <dialog
-          ref={menu}
-          className="hampi-menu"
-          aria-labelledby="locations"
-          onClick={(e) => {
-            if (e.target === menu.current) menu.current.close();
-          }}
-        >
-          <section>
-            <button
-              className="hampi-round"
-              aria-label="Close"
-              onClick={() => menu.current?.close()}
-            >
-              ×
-            </button>
-            <h2 id="locations">Locations</h2>
-            <p>
-              {journey
-                ? 'Follow the night lights of India to a Yakshagana performance on water.'
-                : 'Two views of Virupaksha Temple on the Tungabhadra at night.'}
-            </p>
-            {locations.map((s, i) => (
+          {!journey && (
+            <nav aria-label="Tour controls">
+              <div className="hampi-count">
+                0{index + 1}
+                <span>
+                  <i style={{ width: ((index + 1) * 100) / locations.length + '%' }} />
+                </span>
+                0{locations.length}
+              </div>
               <button
-                className="hampi-select"
-                key={s.name}
-                aria-current={index === i ? 'step' : undefined}
-                onClick={() => go(i)}
+                className="hampi-round"
+                aria-label="Previous location"
+                onClick={() => go(index - 1)}
               >
-                <span>0{i + 1}</span>
-                {s.name}
+                <Arrow back />
+              </button>
+              <button
+                className="hampi-round"
+                aria-label="Next location"
+                onClick={() => go(index + 1)}
+              >
                 <Arrow />
               </button>
-            ))}
-            <p>
-              Scroll or use the arrow keys to travel.{' '}
-              {journey
-                ? 'Scroll up to fly back into orbit.'
-                : 'Drag sideways to look around. Double-click to centre the view.'}
-            </p>
-            {journey && (
-              <p className="journey-sources">
-                Earth imagery by{' '}
-                <a href="https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/">
-                  NASA
-                </a>{' '}
-                and adapted{' '}
-                <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> maps (
-                <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
-              </p>
-            )}
-            {!journey && (
-              <Link reloadDocument to="/">
-                Fly from Earth <Arrow />
-              </Link>
-            )}
-          </section>
+            </nav>
+          )}
+        </footer>
+        <dialog ref={menu} className="site-menu" aria-label="Site navigation">
+          <div className="site-menu-inner">
+            <div className="site-menu-top">
+              <img
+                src="/images/college-logo.webp"
+                alt="A J Institute of Engineering & Technology"
+                width={494}
+                height={118}
+                className="hampi-brand-logo"
+                decoding="async"
+              />
+              <button
+                className="hampi-round hampi-burger"
+                aria-label="Close menu"
+                onClick={() => menu.current?.close()}
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 5l14 14M19 5L5 19" />
+                </svg>
+              </button>
+            </div>
+
+            <nav className="site-menu-links" aria-label="Main menu">
+              {MENU_ITEMS.map((item, i) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  className="site-menu-link"
+                  data-accent={'accent' in item && item.accent ? 'true' : undefined}
+                  aria-disabled="true"
+                >
+                  <span className="site-menu-index">0{i + 1}</span>
+                  <span className="site-menu-label">{item.label}</span>
+                  <span className="site-menu-status">{item.status}</span>
+                </button>
+              ))}
+            </nav>
+
+            <div className="site-menu-footer">
+              <div className="site-menu-chapters" aria-label="Scenes">
+                {locations.map((s, i) => (
+                  <button
+                    key={s.name}
+                    type="button"
+                    aria-current={index === i ? 'step' : undefined}
+                    onClick={() => go(i)}
+                  >
+                    0{i + 1} {s.name}
+                  </button>
+                ))}
+                {!journey && (
+                  <Link reloadDocument to="/">
+                    Fly from Earth <Arrow />
+                  </Link>
+                )}
+              </div>
+              <p className="site-menu-credit">AJ ASTRIX 2.0 · YUGANTAR 2027</p>
+            </div>
+          </div>
         </dialog>
       </div>
     </main>
