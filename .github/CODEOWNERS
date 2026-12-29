@@ -1,0 +1,49 @@
+# ==============================================================================
+# CODEOWNERS — AJ ASTRIX 2.0 · YUGANTAR 2027
+# ==============================================================================
+# Replace the placeholder handles below with confirmed GitHub usernames
+# (e.g. `@alice`) BEFORE enforcing "Require review from Code Owners" in
+# GitHub branch protection rules.
+#
+# Suggested 3-developer team mapping (see docs/TEAM_ROLES.md):
+#   <DEV_1_GITHUB_USERNAME> -> Tech Lead / Backend, Security, DB, DevOps
+#   <DEV_2_GITHUB_USERNAME> -> Frontend / UI, Design System, Forms, Admin UI
+#   <DEV_3_GITHUB_USERNAME> -> Creative / 3D Experience, Blender Assets, Motion
+#
+# Note: Lines are intentionally commented out until real usernames are added
+# so GitHub does not treat invalid placeholder handles as broken syntax.
+# ==============================================================================
+
+# Default fallback owner(s)
+# *                                     @<DEV_1_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME> @<DEV_3_GITHUB_USERNAME>
+
+# Shared contracts (affects both frontend and backend)
+# /shared/                              @<DEV_1_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME>
+
+# Backend, Database, Security, Payments, Email
+# /backend/                             @<DEV_1_GITHUB_USERNAME>
+# /backend/src/modules/auth/            @<DEV_1_GITHUB_USERNAME>
+# /backend/src/modules/payments/        @<DEV_1_GITHUB_USERNAME>
+# /backend/src/modules/uploads/         @<DEV_1_GITHUB_USERNAME>
+# /backend/src/middleware/              @<DEV_1_GITHUB_USERNAME>
+
+# Frontend Application & Admin Dashboard
+# /frontend/                            @<DEV_2_GITHUB_USERNAME>
+# /frontend/src/features/admin/         @<DEV_2_GITHUB_USERNAME> @<DEV_1_GITHUB_USERNAME>
+# /frontend/src/features/registration/  @<DEV_2_GITHUB_USERNAME> @<DEV_1_GITHUB_USERNAME>
+# /frontend/src/features/payment/       @<DEV_2_GITHUB_USERNAME> @<DEV_1_GITHUB_USERNAME>
+
+# 3D Scenes, Shaders, Motion & Public 3D Assets
+# /frontend/src/scenes/                 @<DEV_3_GITHUB_USERNAME>
+# /frontend/src/sections/               @<DEV_3_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME>
+# /frontend/public/models/              @<DEV_3_GITHUB_USERNAME>
+# /frontend/public/textures/            @<DEV_3_GITHUB_USERNAME>
+
+# Governance, CI/CD & Documentation
+# /.github/                             @<DEV_1_GITHUB_USERNAME>
+# /AGENTS.md                            @<DEV_1_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME> @<DEV_3_GITHUB_USERNAME>
+# /CONTRIBUTING.md                      @<DEV_1_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME> @<DEV_3_GITHUB_USERNAME>
+# /docs/SECURITY.md                     @<DEV_1_GITHUB_USERNAME>
+# /docs/DEPLOYMENT.md                   @<DEV_1_GITHUB_USERNAME>
+# /docs/DESIGN_SYSTEM.md                @<DEV_2_GITHUB_USERNAME> @<DEV_3_GITHUB_USERNAME>
+# /docs/3D_DEVELOPMENT_GUIDE.md         @<DEV_3_GITHUB_USERNAME>

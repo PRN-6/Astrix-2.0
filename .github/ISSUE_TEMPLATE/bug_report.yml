@@ -1,0 +1,88 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in AJ ASTRIX 2.0 — YUGANTAR 2027
+title: 'fix(<scope>): '
+labels: ['bug', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! **Do NOT include real student personal data, payment receipts, passwords, or API keys.**
+        For security vulnerabilities, contact the project lead privately (see `docs/SECURITY.md`).
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - Frontend (UI / Routing / Forms)
+        - Frontend (3D Experience / WebGL)
+        - Backend (API / Database)
+        - Payments / Receipt Uploads
+        - Email Queue / Brevo
+        - Admin Dashboard
+        - Shared Package (`@astrix/shared`)
+        - CI / Tooling / Local Setup
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - P0 — Blocker (breaks build, deploy, registration, or security)
+        - P1 — High (major feature broken, no clean workaround)
+        - P2 — Medium (partial defect with workaround)
+        - P3 — Low (minor visual/copy polish)
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: Clear summary of what went wrong.
+      placeholder: What happened?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Exact steps so another developer can reproduce it.
+      placeholder: |
+        1. Go to '...'
+        2. Run or click '...'
+        3. Observe error '...'
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behavior
+      placeholder: Expected ... but actually ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include OS, browser/GPU (for 3D bugs), Node.js version, and branch/commit.
+      placeholder: |
+        - OS: Windows 11 / Ubuntu 24.04 / macOS
+        - Node.js:
+        - Browser & version (if frontend):
+        - GPU / WebGL status (if 3D):
+        - Branch / Commit SHA:
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Screenshots (Redacted)
+      description: Paste relevant sanitized errors or attach screenshots (remove secrets/PII first).
+      render: text

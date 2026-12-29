@@ -1,0 +1,49 @@
+import { useEffect } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { FoundationPage } from './pages/FoundationPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { useAppStore } from './stores/appStore';
+
+function detectWebGLSupport(): boolean {
+  try {
+    const canvas = document.createElement('canvas');
+    return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
+export function App() {
+  const setPrefersReducedMotion = useAppStore((state) => state.setPrefersReducedMotion);
+  const setWebglSupported = useAppStore((state) => state.setWebglSupported);
+
+  useEffect(() => {
+    setWebglSupported(detectWebGLSupport());
+
+    if (typeof window.matchMedia !== 'function') {
+      return;
+    }
+
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReducedMotion(mediaQuery.matches);
+
+    const onChange = (event: MediaQueryListEvent) => {
+      setPrefersReducedMotion(event.matches);
+    };
+
+    mediaQuery.addEventListener('change', onChange);
+    return () => mediaQuery.removeEventListener('change', onChange);
+  }, [setPrefersReducedMotion, setWebglSupported]);
+
+  return (
+    <ErrorBoundary>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<FoundationPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </BrowserRouter>
+    </ErrorBoundary>
+  );
+}

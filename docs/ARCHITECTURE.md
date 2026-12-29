@@ -1,0 +1,101 @@
+# System Architecture — AJ ASTRIX 2.0 · YUGANTAR 2027
+
+## 1. System Overview
+
+AJ ASTRIX 2.0 (YUGANTAR 2027) is built as a modular client-server monorepo with a strict trust boundary between the public browser client and the authoritative backend API.
+
+```text
+                  STUDENTS / VISITORS / ADMINS
+                                |
+                                v
+               REACT + THREE.JS FRONTEND (Vercel)
+          [Public 3D Experience | Registration | Admin UI]
+                                |
+                       HTTPS REST + Cookies
+                                v
+               EXPRESS REST API (Node.js Host)
+        [Helmet | CORS | Rate Limit | Auth/RBAC | Zod | Pino]
+                                |
+               +----------------+----------------+
+               |                |                |
+               v                v                v
+        MongoDB Atlas      Cloudinary        Brevo API
+        (Data + Queue)   (Private Receipts)  (Email Delivery)
+               |                |                |
+               v                v                v
+        Events, Teams,   Authenticated       Transactional &
+        Payments, Logs   Signed URLs         Bulk Announcements
+```
+
+**Core trust invariant:** The frontend never connects directly to MongoDB, Cloudinary secrets, or Brevo. All business rules (pricing, capacity, duplicates, team constraints, RBAC, and payment status transitions) live exclusively in the backend.
+
+## 2. Monorepo Workspace Layout
+
+The repository uses **npm workspaces** with native ESM (`"type": "module"`):
+
+- **`@astrix/shared` (`shared/`)** — Single source of truth for canonical TypeScript enums/interfaces, shared Zod schemas, API response envelopes, and domain constants (brand names, upload limits, allowed MIME types). Compiled to `dist/` with declaration files (`.d.ts`) so both Node (`backend`) and Vite (`frontend`) consume standard ESM exports cleanly.
+- **`@astrix/frontend` (`frontend/`)** — React + Vite SPA combining Three.js / React Three Fiber scenes (lazy-loaded in Phase 2) with standard accessible HTML routes for discovery, registration, payment submission, and admin management.
+- **`@astrix/backend` (`backend/`)** — Modular Express API structured by domain (`auth`, `users`, `events`, `registrations`, `payments`, `uploads`, `email`, `admin`), backed by Mongoose, a replaceable email job queue abstraction, and background worker processing.
+
+## 3. Frontend Architecture
+
+- **Routing & Code Splitting:** React Router handles public pages, event details, registration flows, and `/admin/*`. Heavy 3D scenes (`src/scenes/`) and the admin dashboard bundle will be dynamically imported via `React.lazy` so initial page loads stay fast and registration works without downloading 3D assets.
+- **3D Rendering Isolation:** Canvas rendering sits behind an `ErrorBoundary` and WebGL capability/context-loss detection (`WebGLFallback.tsx`). All user-facing forms, navigation, and event listings render in semantic HTML DOM layers.
+- **State Separation:**
+  - Client/UI state (reduced-motion preference, WebGL fallback state, modal/nav state) → **Zustand** (`src/stores/`).
+  - Server/API data → typed fetch service (`src/services/apiClient.ts`) and feature-level hooks (`src/features/*`).
+
+## 4. Backend Modular Architecture
+
+Each module under `backend/src/modules/<domain>/` follows a clear separation of concerns:
+
+1. **Routes:** HTTP verbs, path params, auth/RBAC middleware, rate limiters, upload middleware.
+2. **Validation:** Zod schemas verifying `body`, `params`, and `query` strictly before execution.
+3. **Controller:** Thin adapter translating validated input into service calls and formatting standard HTTP responses.
+4. **Service:** Pure business logic, database queries/transactions, state transition guards, audit logging, and enqueueing background jobs.
+5. **Models (`src/models/`):** Mongoose schemas, compound unique indexes, and lean projection rules.
+6. **External Services (`src/services/`):** Cloudinary adapter and Brevo email adapter, isolated behind interfaces for deterministic unit testing.
+7. **Queue & Workers (`src/queues/`, `src/workers/`):** Replaceable `JobQueue` interface with a MongoDB-backed implementation initially, keeping HTTP API latency decoupled from email provider availability.
+
+### Request Lifecycle Pipeline
+
+1. Request enters Express app (`createApp()` in `src/app.ts`).
+2. `pino-http` attaches correlation/request ID and structured logging (with secret redaction).
+3. `helmet` applies hardened HTTP security headers.
+4. `cors` validates `Origin` against strict allowlist with `credentials: true`.
+5. Baseline `express-rate-limit` throttles abusive traffic (stricter per-route limiters added in Phases 3–6).
+6. `express.json({ limit })` and `cookie-parser` parse bounded payloads and cookies.
+7. Domain router executes validation, auth/RBAC, controller, and service logic.
+8. Unmatched routes hit `notFound.ts`; thrown errors hit centralized `errorHandler.ts`.
+
+## 5. Manual Payment Verification Flow
+
+```text
+Student selects event
+  -> Backend validates window, eligibility, team bounds, capacity
+  -> Backend computes authoritative fee from Event document
+  -> Registration created (status: AWAITING_PAYMENT)
+  -> Student sees official payment instructions (UPI / bank)
+  -> Student submits receipt image (multipart/form-data)
+  -> Backend validates size, MIME type, and magic bytes (Multer memory buffer)
+  -> Backend uploads to Cloudinary as authenticated/private asset
+  -> Payment record created/updated (status: PENDING) + Receipt metadata saved
+  -> Transactional email job queued ("Payment Receipt Received")
+  -> Admin views receipt via short-lived signed Cloudinary URL
+  -> Admin approves (VERIFIED) or rejects (REJECTED + reason)
+  -> Atomic update + immutable AuditLog entry + email job queued
+```
+
+## 6. Architecture Decision Records (ADRs)
+
+| ID      | Decision                                                                   | Trade-off                                                                                                     | Rationale / Recommendation                                                                                                                                                                                                                                                                                 |
+| ------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ADR-001 | **npm workspaces** instead of pnpm/Turborepo                               | Fewer caching/task-graph optimizations than Turborepo/pnpm                                                    | Ships with Node.js (zero extra global installs), keeps Phase 0 simple, single lockfile, native support on Vercel & Node hosts. Revisit only if CI build times become slow.                                                                                                                                 |
+| ADR-002 | **Compiled `@astrix/shared` ESM (`dist/`)** with NodeNext `.js` imports    | Requires building `shared` before `frontend`/`backend` typecheck/build (`npm run dev` handles this via watch) | Eliminates ESM/CJS runtime friction on Node 26 and Vite without complex bundler hacks in production Node execution.                                                                                                                                                                                        |
+| ADR-003 | **MongoDB-backed Email Queue** (behind replaceable interface)              | Less throughput/features than Redis + BullMQ                                                                  | Zero extra infrastructure/hosting cost initially while providing atomic job claiming, retries, backoff, idempotency keys, and delivery logs. Swap to BullMQ later if fest scale demands it.                                                                                                                |
+| ADR-004 | **Manual Payment Verification** initially                                  | Requires admin review latency; no instant gateway webhook                                                     | Matches fest operational needs with zero gateway fees. Schema includes `provider`/`transactionRef` extension points if a gateway (e.g. Razorpay) is added later.                                                                                                                                           |
+| ADR-005 | **Backend-mediated Cloudinary uploads (authenticated/private)**            | Uses backend memory/bandwidth transiently for receipt files (~2–5 MB max)                                     | Guarantees API secrets stay private, enforces magic-byte validation before storage, and ensures receipts are never exposed on permanently public URLs.                                                                                                                                                     |
+| ADR-006 | **Password hashing deferred to Phase 3 (`argon2` vs `scrypt`/`bcryptjs`)** | Not yet wired in Phase 0                                                                                      | Avoids installing unused native build dependencies on Windows/Node 26 during Phase 0. **Recommendation:** Benchmark `argon2` (`argon2id`) on target Node host; fallback to Node's built-in `crypto.scrypt` with safe N/r/p parameters if native compilation is problematic (zero extra native dependency). |
+| ADR-007 | **Separate MongoDB Session Store / Cookie Auth** vs JWT in `localStorage`  | Requires explicit CORS + SameSite/CSRF configuration across frontend/backend origins                          | HttpOnly Secure cookies protect admin sessions from XSS token theft and allow instant server-side session revocation.                                                                                                                                                                                      |
+| ADR-008 | **React + Vite + R3F SPA** instead of Next.js                              | Public marketing pages are client-rendered unless prerendered                                                 | Matches required stack (React + Vite + Three.js/R3F + separate Express REST API) cleanly; add lightweight meta tags / static prerendering in Phase 8 if SEO needs arise.                                                                                                                                   |
+| ADR-009 | **Graceful Phase 0 Health Boot** (optional DB URI in `dev`/`test`)         | Server can start locally without MongoDB configured                                                           | Allows Phase 0 verification without provisioning live cloud credentials. Production (`NODE_ENV=production`) will strictly fail fast when required secrets are missing.                                                                                                                                     |

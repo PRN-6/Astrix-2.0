@@ -1,0 +1,69 @@
+name: Pull Request Validation
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    branches: ['main', 'develop']
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  validate-pr:
+    name: Validate PR Title & Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate Conventional Commit PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|refactor|test|chore|hotfix|perf|ci|build|style)(\([a-z0-9._/-]+\))?!?: .{3,72}$'
+          if [[ ! "$PR_TITLE" =~ $pattern ]]; then
+            echo "::error::PR title must follow Conventional Commits (<=72 chars summary), e.g. 'feat(events): add event listing endpoint'. Got: $PR_TITLE"
+            exit 1
+          fi
+          echo "PR title format OK."
+
+      - name: Verify no forbidden environment files or build artifacts are added
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed_files=$(git diff --name-only --diff-filter=AMR "$BASE_SHA...$HEAD_SHA")
+          failed=0
+
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+
+            if [[ "$file" =~ (^|/)\.env(\..+)?$ ]] && [[ ! "$file" =~ \.env\.example$ ]]; then
+              echo "::error::Forbidden environment file committed: $file"
+              failed=1
+            fi
+
+            if [[ "$file" =~ ^(frontend|backend|shared)/dist/ ]]; then
+              echo "::error::Build output should not be committed: $file"
+              failed=1
+            fi
+          done <<< "$changed_files"
+
+          if [ "$failed" -ne 0 ]; then
+            exit 1
+          fi
+          echo "Changed file hygiene OK."
+
+      - name: Verify PR description is not empty
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          trimmed=$(printf '%s' "$PR_BODY" | tr -d '[:space:]')
+          if [ -z "$trimmed" ]; then
+            echo "::error::Pull request description cannot be empty. Please complete .github/pull_request_template.md."
+            exit 1
+          fi
+          echo "PR description present."

@@ -1,0 +1,39 @@
+name: Documentation Issue
+description: Report outdated, missing, broken, or unclear documentation
+title: 'docs(<scope>): '
+labels: ['documentation']
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Issue Type
+      options:
+        - Broken link or outdated command
+        - Missing documentation
+        - Unclear onboarding / setup step
+        - Schema / API drift from code
+        - Typo or formatting
+    validations:
+      required: true
+
+  - type: input
+    id: location
+    attributes:
+      label: File Path / Section
+      placeholder: e.g., docs/ONBOARDING.md — Step 5
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: What Needs Updating?
+      description: Describe what is wrong, confusing, or missing.
+    validations:
+      required: true
+
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested Improvement
+      description: Optional draft text, corrected command, or target audience note.

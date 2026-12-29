@@ -1,0 +1,11 @@
+node_modules
+dist
+build
+coverage
+package-lock.json
+*.tsbuildinfo
+*.min.js
+frontend/public/models
+frontend/public/textures
+frontend/public/images
+frontend/public/fonts

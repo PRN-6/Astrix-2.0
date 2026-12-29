@@ -1,0 +1,46 @@
+{
+  "name": "astrix-2.0",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AJ ASTRIX 2.0 — YUGANTAR 2027 event management platform and immersive 3D web experience",
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "frontend",
+    "backend"
+  ],
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "npm run build:shared && concurrently -k -n SHARED,BACKEND,FRONTEND -c gray,cyan,yellow \"npm run dev:shared\" \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:shared": "npm run dev -w @astrix/shared",
+    "dev:frontend": "npm run dev -w @astrix/frontend",
+    "dev:backend": "npm run dev -w @astrix/backend",
+    "build": "npm run build:shared && npm run build:frontend && npm run build:backend",
+    "build:shared": "npm run build -w @astrix/shared",
+    "build:frontend": "npm run build -w @astrix/frontend",
+    "build:backend": "npm run build -w @astrix/backend",
+    "typecheck": "npm run build:shared && npm run typecheck -w @astrix/shared && npm run typecheck -w @astrix/backend && npm run typecheck -w @astrix/frontend",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run build:shared && npm run test -w @astrix/shared && npm run test -w @astrix/backend && npm run test -w @astrix/frontend",
+    "test:shared": "npm run test -w @astrix/shared",
+    "test:backend": "npm run test -w @astrix/backend",
+    "test:frontend": "npm run test -w @astrix/frontend"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.79.0"
+  }
+}

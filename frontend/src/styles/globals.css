@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: dark;
+  --color-granite: #141210;
+  --color-sandstone: #c8a27a;
+  --color-copper: #b86f43;
+  --color-parchment: #efe7d8;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background-color: var(--color-granite);
+  color: var(--color-parchment);
+  font-family:
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+}

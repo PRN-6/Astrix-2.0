@@ -1,0 +1,78 @@
+name: Feature Request
+description: Propose a new feature, enhancement, or phase milestone task
+title: 'feat(<scope>): '
+labels: ['enhancement', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template to propose features or track roadmap tasks cleanly for the team.
+        Check `docs/DEVELOPMENT_ROADMAP.md` before creating a duplicate issue.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Responsible Module / Area
+      options:
+        - Shared (`@astrix/shared`)
+        - Frontend (Public UI / Events / Registration)
+        - Frontend (3D Experience / Assets)
+        - Frontend (Admin Dashboard)
+        - Backend (Auth / RBAC / Security)
+        - Backend (Events / Registrations)
+        - Backend (Payments / Cloudinary Uploads)
+        - Backend (Email / Brevo / Queue)
+        - DevOps / CI / Deployment
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Suggested Priority
+      options:
+        - P0 — Critical for fest launch
+        - P1 — Important for milestone
+        - P2 — Nice to have / post-MVP
+    validations:
+      required: true
+
+  - type: input
+    id: phase
+    attributes:
+      label: Target Phase / Milestone
+      placeholder: e.g., Phase 4 — Events and Registration
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Motivation
+      description: Why is this needed for students, admins, or the engineering team?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Outline API/UI/3D behavior, affected files, and any trade-offs.
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies / Blockers
+      placeholder: e.g., Depends on MongoDB event schema (#10)
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: Concrete checklist proving the feature is complete and tested.
+      placeholder: |
+        - [ ] ...
+        - [ ] Automated tests added
+        - [ ] Relevant `docs/` file updated
+    validations:
+      required: true
