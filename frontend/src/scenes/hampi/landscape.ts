@@ -11,12 +11,11 @@ import {
   WebGLRenderer,
   type Texture,
 } from 'three';
-import { swifts } from './wildlife';
+import { oilLamps } from './lamps';
 import { Masonry } from './Masonry';
 import { valley } from './valley';
 import { bazaar } from './temples';
-import { royal, vittala } from './courts';
-import { river, sunlight } from './light';
+import { river, moonlight } from './light';
 
 import type { viewpoint } from './tour';
 
@@ -34,9 +33,10 @@ export function createLandscape(renderer: WebGLRenderer) {
   let closed = false;
   const focus = new Vector3();
   let water: ReturnType<typeof river> | undefined;
-  let key: ReturnType<typeof sunlight> | undefined;
+  let key: ReturnType<typeof moonlight> | undefined;
   let masonry: Masonry | undefined;
-  let flock: ReturnType<typeof swifts> | undefined;
+  const lamps = oilLamps();
+  scene.add(lamps);
 
   function draw(v: ReturnType<typeof viewpoint>, yaw: number, elapsed: number, aerial: boolean) {
     camera.aspect = renderer.domElement.width / renderer.domElement.height;
@@ -51,7 +51,8 @@ export function createLandscape(renderer: WebGLRenderer) {
     camera.lookAt(focus);
     camera.fov = v.fov;
     camera.updateProjectionMatrix();
-    flock?.(elapsed);
+    lamps.material.uniforms.clock!.value = elapsed;
+    lamps.material.uniforms.height!.value = renderer.domElement.height;
     water?.update(renderer, camera, elapsed, aerial || camera.position.z > 15);
     renderer.render(scene, camera);
   }
@@ -77,11 +78,8 @@ export function createLandscape(renderer: WebGLRenderer) {
     masonry = new Masonry(textures);
     valley(masonry);
     bazaar(masonry);
-    vittala(masonry);
-    royal(masonry);
     masonry.assemble(scene);
-    flock = swifts(scene);
-    key = sunlight(scene, textures.sky!, small);
+    key = moonlight(scene, textures.sky!, small);
     water = river(scene, small, textures.cliffNormal!);
     renderer.shadowMap.needsUpdate = true;
   }
@@ -94,6 +92,8 @@ export function createLandscape(renderer: WebGLRenderer) {
         obj.material.dispose();
       }
     });
+    lamps.geometry.dispose();
+    lamps.material.dispose();
     key?.shadow.dispose();
     water?.dispose();
     masonry?.dispose();

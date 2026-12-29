@@ -7,14 +7,6 @@ import '../styles/hampi.css';
 const Flight = lazy(() => import('../scenes/earth/EarthScene'));
 const Landscape = lazy(() => import('../scenes/hampi/HampiScene'));
 
-function Mark() {
-  return (
-    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-      <path d="M2 41h44M6 37h36M9 33h30M10 33l3-5h22l3 5M12 25h24l-3-5H15zM15 17h18l-3-5H18zM19 9h10M24 1l3 4-3 3-3-3zM20 33v-2a4 4 0 0 1 8 0v2" />
-    </svg>
-  );
-}
-
 function Arrow({ back = false }: { back?: boolean }) {
   return (
     <svg
@@ -33,6 +25,9 @@ function Arrow({ back = false }: { back?: boolean }) {
 }
 
 export function HampiPage({ journey = false }: { journey?: boolean }) {
+  useEffect(() => {
+    document.title = journey ? 'Yakshagana — Yugantar' : 'Hampi — Yugantar';
+  }, [journey]);
   const locations = journey ? chapters : stops;
   const lastStop = locations.length - 1;
   const readout = useRef<HTMLSpanElement>(null);
@@ -55,20 +50,25 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
     }
   }, []);
   const previous = useRef(-1);
+  const [atStage, setAtStage] = useState(false);
   const onFlight = useCallback(
     (time: number, km: number) => {
       if (previous.current === time) return;
+      const atEnd = time >= endTime - 0.1;
+      const wasAtEnd = previous.current >= endTime - 0.1;
+      if (atEnd !== wasAtEnd) setAtStage(atEnd);
       previous.current = time;
       onFrame(chapterAt(time));
       if (readout.current) {
         const text =
-          time < 9.05
+          time < 8
             ? Math.round(km).toLocaleString('en-US') + ' km above Earth'
-            : '15° 20′ N   76° 28′ E';
+            : 'Mangaluru, India';
         if (readout.current.textContent !== text) readout.current.textContent = text;
       }
       if (stage.current) {
-        const opacity = Math.max(0, Math.min(1, (Math.abs(time - 8) - 1.05) / 0.75));
+        const fade = time < 8 ? (6.95 - time) / 0.75 : (time - 11.95) / 1.3;
+        const opacity = Math.max(0, Math.min(1, fade));
         stage.current.style.setProperty('--caption', String(opacity));
       }
     },
@@ -125,8 +125,14 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
         <div className="hampi-shade" />
         <header className="hampi-top">
           <div className="hampi-brand">
-            <Mark />
-            Yugantar
+            <img
+              src="/images/college-logo.webp"
+              alt="A J Institute of Engineering & Technology"
+              width={494}
+              height={118}
+              className="hampi-brand-logo"
+              decoding="async"
+            />
           </div>
           <button className="hampi-chapters" onClick={() => menu.current?.showModal()}>
             <svg
@@ -194,7 +200,7 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
                 <rect x="1" y="1" width="14" height="22" rx="7" />
                 <path d="M8 6v4" strokeWidth="2" strokeLinecap="round" />
               </svg>
-              {index === lastStop ? 'Scroll back up' : 'Scroll to explore'}
+              {(journey ? atStage : index === lastStop) ? 'Scroll back up' : 'Scroll to explore'}
             </div>
           )}
           <nav aria-label="Tour controls">
@@ -238,7 +244,11 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
               ×
             </button>
             <h2 id="locations">Locations</h2>
-            <p>A 3D interpretation of Hampi, Karnataka. Distances are compressed for the tour.</p>
+            <p>
+              {journey
+                ? 'Follow the night lights of India to a Yakshagana performance on water.'
+                : 'Two views of Virupaksha Temple on the Tungabhadra at night.'}
+            </p>
             {locations.map((s, i) => (
               <button
                 className="hampi-select"
@@ -268,9 +278,11 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
                 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
               </p>
             )}
-            <Link reloadDocument to={journey ? '/hampi' : '/'}>
-              {journey ? 'Explore Hampi from ground level' : 'Fly from Earth'} <Arrow />
-            </Link>
+            {!journey && (
+              <Link reloadDocument to="/">
+                Fly from Earth <Arrow />
+              </Link>
+            )}
           </section>
         </dialog>
       </div>

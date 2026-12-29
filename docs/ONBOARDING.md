@@ -170,8 +170,8 @@ npm.cmd run dev:frontend
 
 ### Verify Local URLs
 
-- **Frontend (Earth-to-Hampi flight):** `http://localhost:5173/` (standalone, no backend dependency)
-- **Frontend (Ground-level Hampi tour):** `http://localhost:5173/hampi`
+- **Frontend (Earth-to-Yakshagana flight):** `http://localhost:5173/` (standalone, no backend dependency)
+- **Frontend (Moonlit Hampi riverfront):** `http://localhost:5173/hampi`
 - **Frontend (Earth timeline view):** `http://localhost:5173/earth`
 - **Frontend (Phase 0 Status & Health Dashboard):** `http://localhost:5173/foundation`
 - **Backend Health API:** `http://localhost:5000/api/health` (returns HTTP `200` with JSON status)

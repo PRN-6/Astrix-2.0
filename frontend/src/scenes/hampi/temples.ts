@@ -183,7 +183,6 @@ export function pavilion(b: Masonry, x: number, z: number, w: number, d: number,
 
 export function bazaar(b: Masonry) {
   gateway(b, 0, 3, -22);
-  gateway(b, -25, 3, -40, true);
   pavilion(b, -2, -42, 4, 3, 5.1);
   pavilion(b, 25, -21, 5, 4, 5);
   pavilion(b, -29, -9, 5, 3, 4.6);

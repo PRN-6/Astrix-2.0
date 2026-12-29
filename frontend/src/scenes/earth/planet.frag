@@ -67,46 +67,42 @@ vec3 flare(vec2 v, vec2 source) {
   return color;
 }
 
-// Depth slices of a blue cloud bank. Each ray crosses the far layers first.
-// Approach, occlusion and emergence use the same reversible flight time.
-float cloudPatch(vec2 p){
-  // Polar pixels in the equirectangular map stretch across a view from above.
-  p.y=.5+.31*sin(3.35*(p.y-.5));
-  return texture2D(clouds,p).r;
+// The volume contains accumulated light and opacity along each camera ray.
+// Full mist at the midpoint hides the switch from the globe to the performance.
+uniform sampler2D cloudVolume;
+uniform float mist;
+uniform float cloudCoverage;
+uniform float cloudDepth;
+
+// Fine strands of moisture ride at fixed depths in the marching volume.
+// Their apparent size grows rapidly as the lens passes through each one.
+float filaments(vec2 view, float layer, vec2 origin) {
+  float z=layer-cloudDepth;
+  float weight=smoothstep(.03,.31,z)*(1.-smoothstep(.45,1.32,z));
+  vec2 p=origin+view*z*vec2(.14,.28)+drift*vec2(9.,-6.);
+  float strands=texture2D(clouds,p).r;
+  float folds=texture2D(clouds,p*2.34+vec2(.21,.33)).r;
+  return weight*(.7*strands+.3*folds-.26);
 }
-vec4 flyThrough(vec3 background, vec2 screen) {
-  if(progress<=.60) return vec4(background,1.);
-  float travel = (progress-.60)*2.5;
-  float enter = smoothstep(0.,.5,travel);
-  float emerge = smoothstep(.5,1.,travel);
-  // The planet disappears inside the bank. Then each wisp independently
-  // uncovers the same direction in the downward-facing terrain camera.
-  vec3 bank=mix(vec3(.02,.10,.24),vec3(.93,.79,.62),emerge);
-  vec3 col=mix(background,bank,enter);
-  float a=1.-smoothstep(.5,.79,travel);
-  float spread=length(screen);
-  for(int i=0; i<10; i++){
-    float layer=float(i);
-    float z=1.33-layer*.095-travel;
-    float weight=smoothstep(.012,.23,z)*(1.-smoothstep(.29,.78,z));
-    vec2 p=vec2(.48,.39)+vec2(.174*layer,.193*sin(layer*1.73));
-    float angle=layer*2.4+.32*travel;
-    vec2 q=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*screen;
-    p+=vec2(drift*3.,drift)+q*vec2(.28,.56)*z;
-    float shape=cloudPatch(p);
-    float billow=cloudPatch(p*2.81+vec2(.12,.33));
-    float wisps=cloudPatch(p*7.81+vec2(.36,.31));
-    float density=shape*.72+billow*.39+wisps*.14;
-    float cover=smoothstep(.05,.74,density+.23*spread-.11);
-    float shade=clamp(.14+density*.97+.15*screen.y-.13*screen.x,0.,1.);
-    vec3 cool=mix(vec3(.014,.055,.16),vec3(.32,.60,.94),shade);
-    vec3 warm=mix(vec3(.33,.45,.61),vec3(1.,.935,.795),shade);
-    vec3 cloud=mix(cool,warm,smoothstep(.48,.94,travel));
-    float opacity=cover*weight*smoothstep(0.,.28,travel)*(1.-smoothstep(.84,1.,travel));
-    col=mix(col,cloud,opacity);
-    a+=opacity*(1.-a);
-  }
-  return vec4(col,a);
+vec4 flyThrough(vec3 background) {
+  if(cloudCoverage<=0.)return vec4(background,progress<.8?1.:0.);
+  vec2 uv=gl_FragCoord.xy/resolution;
+  vec2 pixel=.74/vec2(textureSize(cloudVolume,0));
+  vec4 fog=.25*(texture2D(cloudVolume,uv+pixel)+texture2D(cloudVolume,uv-pixel)
+    +texture2D(cloudVolume,uv+vec2(pixel.x,-pixel.y))
+    +texture2D(cloudVolume,uv+vec2(-pixel.x,pixel.y)));
+  vec2 view=(gl_FragCoord.xy-.5*resolution)/resolution.y;
+  float detail=filaments(view,.48,vec2(.66,.73))
+             +filaments(view,1.5,vec2(.24,.53))
+             +filaments(view,2.36,vec2(.72,.59));
+  // Modulate optical thickness at the edge without filling transparent gaps.
+  fog.rgb*=1.+detail*.51;
+  float erosion=1.+detail*.93*(1.-fog.a);
+  fog*=erosion;
+  float transmission=1.-fog.a;
+  vec3 behind=mix(background,vec3(.06,.17,.35),mist);
+  float alpha=progress<.8?1.:fog.a+transmission*mist;
+  return vec4((fog.rgb+transmission*behind)/max(.001,alpha),alpha);
 }
 
 // Sample along the projected flight direction for the zoom streaks.
@@ -211,7 +207,7 @@ void main() {
     }
     color += flare(screen,source)*(1.-smoothstep(.16,.36,progress));
   }
-  vec4 passage=flyThrough(color,screen);
+  vec4 passage=flyThrough(color);
   color=passage.rgb;
   color *= 1.-.43*smoothstep(.44,.86,length(screen*vec2(resolution.y/resolution.x,1.)));
   color = min(color,vec3(1.));

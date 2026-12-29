@@ -95,17 +95,20 @@ Before requesting review on a 3D PR, manually test and note results in the PR:
 
 ---
 
-## 8. Existing Prototypes: Earth-to-Hampi & Hampi (`src/scenes/earth/`, `src/scenes/hampi/`)
+## 8. Existing Prototypes: Earth-to-Yakshagana & Hampi (`src/scenes/earth/`, `src/scenes/yakshagana/`, `src/scenes/hampi/`)
 
-Two connected, standalone WebGL 2 prototypes are mounted independently of the backend API:
+Standalone WebGL 2 prototypes mounted independently of the backend API:
 
-- **Earth-to-Hampi Flight (`/` via `HampiPage journey`, `/earth` via `OrbitPage`):**
-  - **Files:** `frontend/src/pages/{HampiPage,OrbitPage}.tsx`, `frontend/src/styles/orbit.css`, `frontend/src/scenes/earth/{EarthScene.tsx,flight.ts,flight.test.ts,journey.ts,journey.test.ts,planet.frag}`, `frontend/public/textures/orbit/`.
-  - **Rendering & Transition:** Single-pass ray-traced sphere + cloud shell shader (`planet.frag`) runs seconds 0–10 (7,800 km opening → India → cloud cover at 15.335° N, 76.46° E). Once scrolling begins, the valley (`scenes/hampi/landscape.ts`) imports and warms up behind the planet; seconds 8–10 cross-composite the Hampi aerial drone view behind receding cloud wisps, then the globe pass stops and `journey.ts` drives overhead drone arcs through second 18 (reversible).
-  - **Performance & Hygiene:** Lazy-loaded modules, progressive regional texture loading, `-small` variants on narrow displays (`< 800px`) or `maxTextureSize < 8192`, DPR cap (`<= 2` desktop / `<= 1.5` compact, capped at 2.4M px), hidden-tab pause, `prefers-reduced-motion` support, `webglcontextlost` fallback, and GPU disposal on unmount.
-  - **Orbit Texture Payload:** All 12 files under `frontend/public/textures/orbit/` total ~12.7 MiB (~13.3 MB). Per-session downloads are ~5.0 MiB initial + ~4.9 MiB regional on desktop (`~9.9 MiB`), or ~1.3 MiB + ~1.5 MiB on compact devices (`~2.8 MiB`). Evaluate KTX2/downscaling before combining with final fest assets.
-- **Ground-Level Hampi Tour (`/hampi` via `HampiPage`):**
-  - **Files:** `frontend/src/pages/HampiPage.tsx`, `frontend/src/styles/hampi.css`, `frontend/src/scenes/hampi/{HampiScene.tsx,landscape.ts,valley.ts,temples.ts,courts.ts,Masonry.ts,light.ts,wildlife.ts,tour.ts,tour.test.ts}`, `frontend/public/textures/hampi/`.
-  - **Content:** Four-stop guided tour (Tungabhadra riverfront, Virupaksha & bazaar, Vittala stone chariot, Lotus Mahal & elephant stables) using shared instanced masonry meshes (`Masonry.ts`), sunset lighting with cached shadows & river reflections (`light.ts`), animated flock (`wildlife.ts`), and keyboard/drag/scroll reversible camera curves (`tour.ts`).
-  - **Hampi Texture Payload:** 11 resized CC0 Poly Haven textures under `frontend/public/textures/hampi/` totaling **~2.52 MiB (~2.64 MB)**.
-  - **Note on `output/hampi/`:** Local generated reference artifacts (`Hampi.glb`, PDF guide, CSV checklist) live outside the repo commit and do not drive the live web app.
+- **Earth-to-Yakshagana Flight (`/` via `HampiPage journey`, `/earth` via `OrbitPage`):**
+  - **Files:** `frontend/src/pages/{HampiPage,OrbitPage}.tsx`, `frontend/src/styles/orbit.css`, `frontend/src/scenes/earth/{EarthScene.tsx,flight.ts,flight.test.ts,journey.ts,journey.test.ts,cloudBank.ts,cloudBank.frag,cloudPath.ts,planet.frag}`, `frontend/public/textures/orbit/`.
+  - **Rendering & Transition:** Single-pass ray-traced sphere + cloud shell shader (`planet.frag`) runs seconds 0–10 (7,800 km opening → India → coastal Karnataka near `12.87° N, 74.88° E`). From seconds 5.6 to 10, `cloudPath.ts` drives a volumetric descent through `cloudBank.frag` (seeded 3D noise; 32 samples compact / 44 desktop; max 20 Hz stationary refresh). Full mist at second 8 hides the transition into the Yakshagana stage, then `journey.ts` arcs down to water level by second 15 (reversible).
+  - **Performance & Hygiene:** Lazy-loaded modules, progressive regional texture loading, `-small` variants below `800px` or `maxTextureSize < 8192`, DPR cap (`<= 2` desktop / `<= 1.5` compact, capped at 2.4M px), hidden-tab pause, `prefers-reduced-motion` support, `webglcontextlost` fallback, and GPU disposal on unmount.
+  - **Orbit Texture Payload:** 12 files under `frontend/public/textures/orbit/` (~12.7 MiB total; ~5.0 MiB initial + ~4.9 MiB regional desktop, ~1.3 MiB + ~1.5 MiB compact). Evaluate KTX2/downscaling before combining with final fest assets.
+- **Yakshagana Performance Stage (`src/scenes/yakshagana/`):**
+  - **Files:** `stage.ts`, `costume.ts`, `dance.ts`, `dance.test.ts`, `pool.frag`, `flame.frag`, `smoke.frag`, and `frontend/public/images/yakshagana.png` (~1.97 MiB / 2.07 MB).
+  - **Details:** Samples UV regions from `yakshagana.png` for crown, costume, hands, and face; animates joints with inverse-kinematic knee solving (`dance.ts`); renders mirrored pool reflections with step-timed ripples (`pool.frag`), fire ring (`flame.frag`), and smoke (`smoke.frag`).
+- **Moonlit Hampi Riverfront (`/hampi` via `HampiPage`):**
+  - **Files:** `frontend/src/pages/HampiPage.tsx`, `frontend/src/styles/hampi.css`, `frontend/src/scenes/hampi/{HampiScene.tsx,landscape.ts,valley.ts,temples.ts,courts.ts,Masonry.ts,lamps.ts,lampLight.glsl,light.ts,wildlife.ts,tour.ts,tour.test.ts}`, `frontend/public/textures/hampi/`.
+  - **Details:** Focused 2-stop night view of Virupaksha gateway across the Tungabhadra (`tour.ts`), flickering stone step lamps (`lamps.ts`, `lampLight.glsl`), moonlit reflections (`light.ts`), and 11 resized CC0 Poly Haven textures (~2.52 MiB / 2.64 MB).
+  - **Header Brand Asset:** `frontend/public/images/college-logo.webp` (`494 × 118` transparent WebP, ~12.4 KB), displayed in `HampiPage.tsx`.
+  - **Local Reference Artifacts:** `output/hampi/` (`Hampi.glb`, PDF guide, CSV checklist) and the duplicate root PNG are excluded from Git and do not drive the live web app.

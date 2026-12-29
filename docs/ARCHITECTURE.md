@@ -4,7 +4,7 @@
 
 AJ ASTRIX 2.0 (YUGANTAR 2027) is built as a modular client-server monorepo with a strict trust boundary between the public browser client and the authoritative backend API.
 
-> **Status:** The Phase 0 foundation includes the frontend shell, an Earth-to-Hampi flight at `/` and `/earth`, the original ground tour at `/hampi`, and the `GET /api/health` endpoint. The health dashboard remains available at `/foundation`. Both scenes run independently of the backend.
+> **Status:** The Phase 0 foundation includes the frontend shell, an Earth-to-Yakshagana flight at `/` and `/earth`, the riverfront view at `/hampi`, and the `GET /api/health` endpoint. The health dashboard remains available at `/foundation`. Both scenes run independently of the backend.
 
 ```mermaid
 flowchart TB
@@ -49,27 +49,33 @@ The repository uses **npm workspaces** with native ESM (`"type": "module"`):
 
 ### Hampi environment
 
-`frontend/src/pages/HampiPage.tsx` presents a guided study of the YUGANTAR setting. The four stops connect the Tungabhadra riverfront, Virupaksha and its bazaar, the Vittala stone chariot, and Lotus Mahal with the elephant stables. The scene uses artistic proportions and compresses distances to keep the monuments in one continuous camera path.
+At `/hampi`, `frontend/src/pages/HampiPage.tsx` lazy-loads `frontend/src/scenes/hampi/HampiScene.tsx`. Both camera positions focus on one landmark, the Virupaksha gateway at night. The first looks across the Tungabhadra and the second moves closer. The composition uses artistic proportions.
 
-At `/hampi` the page lazy-loads `frontend/src/scenes/hampi/HampiScene.tsx`. Both tours share the environment builder and rendering code in `landscape.ts`. The modules in this directory build the scene locally. `valley.ts`, `temples.ts` and `courts.ts` place geometry using the shared instanced meshes in `Masonry.ts`. `light.ts` handles the sunset, cached shadows and river reflections. `wildlife.ts` animates the flock. `tour.ts` converts scroll position to reversible camera curves and adjusts framing for narrow screens. Rendering pauses in hidden tabs. Reduced motion turns off ambient movement and easing. If WebGL or asset loading fails, the same navigation provides written descriptions.
+Only `/hampi` uses `landscape.ts`. The valley and gateway in `valley.ts` and `temples.ts` share instanced meshes from `Masonry.ts`. The shader in `lampLight.glsl` lights the stonework and `lamps.ts` adds flickering points along the steps. The moon, sky and river reflections come from `light.ts`. On the direct route, `tour.ts` controls the reversible camera path and adjusts framing for narrow screens. Rendering pauses in hidden tabs. Reduced motion turns off ambient movement and easing. If WebGL or asset loading fails, the same navigation provides written descriptions.
 
 Textures under `frontend/public/textures/hampi` are resized CC0 assets from Poly Haven. The scene combines [Industrial Sunset Pure Sky](https://polyhaven.com/a/industrial_sunset_puresky), [Old Sandstone 02](https://polyhaven.com/a/old_sandstone_02), [Stone Floor](https://polyhaven.com/a/stone_floor), [Cliff Side](https://polyhaven.com/a/cliff_side), [Rocky Terrain](https://polyhaven.com/a/rocky_terrain) and [Sandstone Blocks 05](https://polyhaven.com/a/sandstone_blocks_05). The separate `output/hampi/Hampi.glb` snapshot contains grouped geometry, embedded materials, a static water plane and four cameras for editing. Changes to this file do not update the website.
 
-To check the tour, run `npm run dev:frontend` and open the frontend URL. Scroll both ways, select a stop in Locations, use the left and right arrows, drag sideways and double-click to recenter. Check portrait framing and reload with WebGL disabled. Run `npm run test:frontend` for route, fallback and camera tests.
+To check the tour, run `npm run dev:frontend` and open `/hampi`. Scroll both ways, select a stop in Locations, use the left and right arrows, drag sideways and double-click to recenter. Check portrait framing and reload with WebGL disabled. Run `npm run test:frontend` for route, fallback and camera tests.
 
-### Earth to Hampi flight
+### Earth to Yakshagana flight
 
-`frontend/src/pages/HampiPage.tsx` uses `scenes/earth/EarthScene.tsx` for the home page. The alternate `/earth` interface in `OrbitPage.tsx` adds a timeline slider. Both use the same reversible 18-second scroll timeline. `flight.ts` handles the first ten seconds, from the orbital sunrise through India's night lights and into blue cloud. `journey.ts` controls the transition and overhead drone arcs. It limits sudden jumps when someone scrolls quickly. Reduced motion maps the scroll position directly and disables idle movement. Rendering pauses in hidden tabs.
+`frontend/src/pages/HampiPage.tsx` uses `scenes/earth/EarthScene.tsx` for the home page and displays the official college logo (`frontend/public/images/college-logo.webp`, 494 × 118 transparent WebP) in the header. The alternate `/earth` interface in `OrbitPage.tsx` adds a timeline slider. Both use the same reversible 15-second scroll timeline. `flight.ts` handles the first ten seconds, from the orbital sunrise through India's night lights and into blue cloud. `journey.ts` controls the transition and overhead drone arc. It limits sudden jumps when someone scrolls quickly. Reduced motion maps the scroll position directly and disables idle movement. Rendering pauses in hidden tabs.
 
-Once scrolling begins, the renderer imports the valley and warms up its materials behind the planet. It holds at full cloud cover if the assets are still loading. Between seconds eight and ten the same canvas renders the drone camera first, then composites the remaining wisps over the terrain. Their opacity varies with depth and position. This hides the artistic change in scale and lighting. After ten seconds the globe pass stops. Reversing uses the same curves and cached scene.
+Once scrolling begins, the renderer imports the Yakshagana stage and warms up its materials behind the planet. It holds at full cloud cover if the assets are still loading. From 5.6 to 10 seconds, `cloudPath.ts` drives a reversible descent through the volume in `cloudBank.frag`. The shader integrates density, light and transmission along each ray using a seeded 3D noise texture. `cloudBank.ts` caps the resolution and uses 32 samples on compact displays or 44 on larger ones. While the camera is stationary the volume refreshes at most 20 times per second for wind motion.
+
+`planet.frag` filters the resulting light and opacity and adds fine strands of moisture at three depths. Full mist at eight seconds hides the change from the globe to the overhead drone camera. Gaps in the lower clouds expose a live performance through the same canvas. Both the volume and planet passes stop at ten seconds. Scrolling back uses the same camera path and cached scene.
+
+The final five seconds follow an arc in `journey.ts`. The camera descends from the clouds over the fire ring to frame the performer at water level. Scrolling controls the camera in both directions. The dance continues when scrolling stops unless reduced motion is enabled.
+
+`scenes/yakshagana/stage.ts` loads the supplied reference photograph from `public/images/yakshagana.png`. The mesh sections in `costume.ts` sample specific areas of that photograph for the crown, costume, hands and face. The UV coordinates depend on this image. `dance.ts` animates the joints and solves knee positions from the hips and ankles. A second camera reflects the moving performer and flames in the pool. `pool.frag` distorts the reflection with surface waves and wakes timed to the steps. `flame.frag` and `smoke.frag` combine animated noise with details from the same photograph.
 
 The Three.js fragment shader in `planet.frag` traces perspective rays against a sphere and an elevated cloud shell. It approximates atmospheric scattering, ocean reflection, cloud shadows and lens flare in one pass. The maps in `frontend/public/textures/orbit` supply surface data. Narrow displays and GPUs with smaller texture limits use reduced-resolution variants.
 
 - Night emission uses [NASA Earth Observatory Black Marble 2016](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/) with a contrast-adjusted light mask.
-- After the first frame, the scene loads NASA GIBS [Blue Marble shaded relief and bathymetry](https://gibs.earthdata.nasa.gov/twms/epsg4326/all/BlueMarble_ShadedRelief_Bathymetry/) for 59–99° E and 0–40° N, plus regional VIIRS Black Marble lights. The camera turns toward India and locks onto Hampi at 15.335° N, 76.46° E.
+- After the first frame, the scene loads NASA GIBS [Blue Marble shaded relief and bathymetry](https://gibs.earthdata.nasa.gov/twms/epsg4326/all/BlueMarble_ShadedRelief_Bathymetry/) for 59–99° E and 0–40° N, plus regional VIIRS Black Marble lights. The camera turns toward India and aims at coastal Karnataka near 12.87° N, 74.88° E.
 - The daytime surface and clouds use resized [Solar System Scope textures](https://www.solarsystemscope.com/textures/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The shader adjusts color and combines cloud samples at several scales.
 
-Run `npm run build:shared`, `npm run test:frontend` and `npm run dev:frontend`. Check the opening at 7,800 km, India at five seconds, the cloud passage at eight seconds, the river at ten seconds and the concluding drone arc at eighteen seconds. Reverse and seek with the timeline. Check portrait layout, reduced motion and the retry message when WebGL 2 is unavailable.
+Run `npm run build:shared`, `npm run test:frontend` and `npm run dev:frontend`. Check the opening at 7,800 km, India at five seconds, the cloud passage at eight seconds, the fire ring at ten seconds and the full dancer at fifteen seconds. Pause and watch both feet stamp the water. Reverse and seek with the timeline. Check portrait layout, reduced motion and the retry message when WebGL 2 is unavailable.
 
 ## 4. Backend Modular Architecture
 
