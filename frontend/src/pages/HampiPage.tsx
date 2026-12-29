@@ -10,6 +10,12 @@ const Landscape = lazy(() => import('../scenes/hampi/HampiScene'));
 
 const ALT_NUMBER = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const RULER_TICKS = Array.from({ length: 41 }, (_, i) => i);
+const AUTO_FLIGHT_MS = 9500;
+const AUTO_START_THRESHOLD = 0.08;
+
+function easeInOutQuad(t: number): number {
+  return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+}
 
 function formatCoords(lat: number, lon: number): string {
   const ns = lat >= 0 ? 'N' : 'S';
@@ -71,6 +77,7 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
     }
   }, []);
   const previous = useRef(-1);
+  const cancelAutoFlight = useRef<() => void>(() => {});
   const [atStage, setAtStage] = useState(false);
   const onFlight = useCallback(
     (time: number, km: number, latDeg?: number, lonDeg?: number) => {
@@ -115,6 +122,7 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
   );
   const go = useCallback(
     (target: number) => {
+      cancelAutoFlight.current();
       if (menu.current?.open) menu.current.close();
       const next = (target + locations.length) % locations.length;
       if (fallback) {
@@ -130,6 +138,137 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
     },
     [fallback, reduced, locations, journey, lastStop],
   );
+  useEffect(() => {
+    if (!journey || fallback || !sceneReady || reduced) {
+      cancelAutoFlight.current = () => {};
+      return;
+    }
+
+    let rafId = 0;
+    let active = false;
+    let startY = 0;
+    let endY = 0;
+    let startTime = 0;
+    let touchStartY: number | null = null;
+
+    const stop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      active = false;
+    };
+    cancelAutoFlight.current = stop;
+
+    const tick = (now: number) => {
+      if (!active) return;
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / AUTO_FLIGHT_MS);
+      const nextY = startY + (endY - startY) * easeInOutQuad(t);
+      window.scrollTo({ top: nextY, behavior: 'instant' });
+      if (t >= 1) {
+        stop();
+        return;
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const startFlight = () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      if (maxScroll <= 0 || active) return;
+      startY = window.scrollY;
+      endY = maxScroll;
+      startTime = performance.now();
+      active = true;
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const isNearStart = () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      return maxScroll > 0 && window.scrollY <= maxScroll * AUTO_START_THRESHOLD;
+    };
+
+    const onWheel = (event: WheelEvent) => {
+      if (menu.current?.open) return;
+      if (active) {
+        if (event.deltaY < -4) {
+          stop();
+        } else {
+          event.preventDefault();
+        }
+        return;
+      }
+      if (event.deltaY > 4 && isNearStart()) {
+        event.preventDefault();
+        startFlight();
+      }
+    };
+
+    const onTouchStart = (event: TouchEvent) => {
+      touchStartY = event.touches[0]?.clientY ?? null;
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      if (menu.current?.open || touchStartY === null) return;
+      const currentY = event.touches[0]?.clientY ?? touchStartY;
+      const delta = touchStartY - currentY;
+      if (active) {
+        if (delta < -12) {
+          stop();
+        } else {
+          event.preventDefault();
+        }
+        return;
+      }
+      if (delta > 12 && isNearStart()) {
+        event.preventDefault();
+        startFlight();
+      }
+    };
+
+    const onTouchEnd = () => {
+      touchStartY = null;
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (menu.current?.open) return;
+      if (active && (event.key === 'ArrowUp' || event.key === 'PageUp' || event.key === 'Home')) {
+        stop();
+        return;
+      }
+      if (
+        !active &&
+        isNearStart() &&
+        (event.key === 'ArrowDown' || event.key === 'PageDown' || event.key === ' ')
+      ) {
+        event.preventDefault();
+        startFlight();
+      }
+    };
+
+    const onResize = () => {
+      if (!active) return;
+      endY = document.documentElement.scrollHeight - window.innerHeight;
+    };
+
+    window.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onResize);
+
+    return () => {
+      stop();
+      cancelAutoFlight.current = () => {};
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [journey, fallback, sceneReady, reduced]);
   useEffect(() => {
     const change = () => setFull(Boolean(document.fullscreenElement));
     const key = (e: KeyboardEvent) => {
@@ -218,30 +357,32 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
             </button>
           )}
         </header>
-        <div className="hampi-caption" key={index} aria-live="polite">
-          {!(journey && index === 0) && (
-            <p>
-              <i />
-              {stop.place}
-            </p>
-          )}
-          {journey && index === 0 ? (
-            <h1 className="hampi-title-astrix">
-              <span>AJ-ASTRIX</span> <span className="hampi-title-year">2027</span>
-            </h1>
-          ) : (
-            <h1>{stop.name}</h1>
-          )}
-          {fallback && (
-            <>
-              <div>{stop.description}</div>
-              <div role="status">
-                The 3D view needs WebGL 2 and a connection.{' '}
-                <button onClick={() => location.reload()}>Retry</button>
-              </div>
-            </>
-          )}
-        </div>
+        {!(journey && index === 1 && !fallback) && (
+          <div className="hampi-caption" key={index} aria-live="polite">
+            {!(journey && index === 0) && (
+              <p>
+                <i />
+                {stop.place}
+              </p>
+            )}
+            {journey && index === 0 ? (
+              <h1 className="hampi-title-astrix">
+                <span>AJ-ASTRIX</span> <span className="hampi-title-year">2027</span>
+              </h1>
+            ) : (
+              <h1>{stop.name}</h1>
+            )}
+            {fallback && (
+              <>
+                <div>{stop.description}</div>
+                <div role="status">
+                  The 3D view needs WebGL 2 and a connection.{' '}
+                  <button onClick={() => location.reload()}>Retry</button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
         {journey && !fallback && (
           <aside className="hampi-altimeter" aria-hidden="true" ref={altRuler}>
             <div className="hampi-alt-readout">

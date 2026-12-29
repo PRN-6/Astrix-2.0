@@ -31,7 +31,7 @@ Practical conventions for working in `frontend/` (React + Vite + TypeScript + Ta
 | `/foundation` | `FoundationPage` | Phase 0 brand hierarchy & live `/api/health` connectivity status dashboard.                                                             |
 | `*`           | `NotFoundPage`   | Fallback 404 route (links back to `/foundation`).                                                                                       |
 
-`src/App.tsx` checks `canvas.getContext('webgl2')` (WebGL 2 required for the 3D scenes) and syncs `prefers-reduced-motion` into `useAppStore`. `HampiPage.tsx` displays the official AJIET lockup from `frontend/public/images/college-logo.webp` (`494 × 118` transparent WebP), opens on `/` with the stacked **`AJ-ASTRIX` / `2027`** title (self-hosted `Teko` WOFF2 in `frontend/public/fonts/`), reveals a full-height right-edge altimeter HUD once scrolling starts, and uses `LoadingScreen.tsx` to track real chunk + texture progress.
+`src/App.tsx` checks `canvas.getContext('webgl2')` (WebGL 2 required for the 3D scenes) and syncs `prefers-reduced-motion` into `useAppStore`. `HampiPage.tsx` displays the official AJIET lockup from `frontend/public/images/college-logo.webp` (`494 × 118` transparent WebP), opens on `/` with the stacked **`AJ-ASTRIX` / `2027`** title (self-hosted `Teko` WOFF2 in `frontend/public/fonts/`), starts an interruptible 9.5-second smooth auto-flight on the first downward scroll/swipe/key from near the top (disabled under reduced motion), hides the intermediate `India` caption overlay during live 3D playback (retaining it in `Locations` and fallback mode), reveals a full-height right-edge altimeter HUD once scrolling starts, and uses `LoadingScreen.tsx` to track real chunk + texture progress.
 
 ---
 
