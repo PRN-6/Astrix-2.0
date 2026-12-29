@@ -1,14 +1,43 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 
 describe('frontend Phase 0 foundation', () => {
   afterEach(() => {
+    cleanup();
     window.history.replaceState(null, '', '/');
     vi.restoreAllMocks();
   });
 
+  it('connects the six chapters without a page change in the accessible view', () => {
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'Earth' })).toBeVisible();
+    for (const name of ['India', 'Hampi', 'Virupaksha', 'Vittala', 'Lotus Mahal']) {
+      fireEvent.keyDown(window, { key: 'ArrowRight' });
+      expect(screen.getByRole('heading', { name })).toBeVisible();
+      expect(window.location.pathname).toBe('/');
+    }
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByRole('heading', { name: 'Vittala' })).toBeVisible();
+  });
+
+  it('offers all four locations without WebGL and cycles with the controls', () => {
+    window.history.replaceState(null, '', '/hampi');
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'Hampi' })).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('WebGL 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Previous location' }));
+    expect(screen.getByRole('heading', { name: 'Lotus Mahal' })).toBeVisible();
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.getByRole('heading', { name: 'Hampi' })).toBeVisible();
+    for (const name of ['Virupaksha', 'Vittala', 'Lotus Mahal']) {
+      fireEvent.click(screen.getByRole('button', { name: 'Next location' }));
+      expect(screen.getByRole('heading', { name })).toBeVisible();
+    }
+  });
+
   it('keeps the Earth page independent of backend health and handles unavailable WebGL', () => {
+    window.history.replaceState(null, '', '/earth');
     const fetch = vi.spyOn(globalThis, 'fetch');
     render(<App />);
     expect(screen.getByRole('heading', { name: 'Earth' })).toBeVisible();

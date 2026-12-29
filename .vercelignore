@@ -1,0 +1,22 @@
+# Exclude local scratch, docs, CI, and non-frontend runtime source from Vercel CLI uploads.
+# Keep backend/package.json so npm workspaces `npm ci` resolves the lockfile cleanly.
+.github
+.vscode
+.idea
+docs
+output
+tmp
+temp
+uploads
+backend/src
+backend/dist
+backend/tsconfig*.json
+backend/vitest.config.ts
+backend/.env*
+frontend/dist
+shared/dist
+**/*.test.ts
+**/*.test.tsx
+*.blend1
+*.blend2
+*.blend@

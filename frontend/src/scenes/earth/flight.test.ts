@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { approach, destination, duration, flight, scrollTime } from './flight';
+import { approach, destination, duration, flight, scrollTime, spinAngle } from './flight';
 
 describe('orbital camera', () => {
+  it('keeps rotating after a long idle and holds still with reduced motion', () => {
+    const angle = spinAngle(0, 1, 1, 3600);
+    const step = spinAngle(angle, 1, 1, 1);
+    expect(step - angle).toBeCloseTo((0.62 * Math.PI) / 180, 8);
+    expect(spinAngle(angle, 1, 1, 0)).toBeCloseTo(angle, 8);
+    expect(spinAngle(spinAngle(angle, 1, 1, 0.5), 1, 1, 0.5)).toBeCloseTo(step, 8);
+  });
+  it('takes the shortest turn back to India and leaves the descent locked', () => {
+    const angle = spinAngle(0, 1, 1, 550);
+    expect(angle).toBeLessThan(0);
+    expect(spinAngle(angle, 1, 0.5, 0)).toBeCloseTo(angle / 2);
+    for (const t of [4.6, 5.2, 7, 8, 10]) {
+      expect(spinAngle(angle, 0.5, flight(t, 1.6).rotationWeight, 1 / 60)).toBe(0);
+    }
+  });
   it('scrubs in either direction, including overscroll and zero scroll range', () => {
     expect([-15, 0, 250, 500, 510, 100, 0].map((y) => scrollTime(y, 500))).toEqual([
       0, 0, 5, 10, 10, 2, 0,
@@ -29,7 +44,7 @@ describe('orbital camera', () => {
     expect((previous.latitude * 180) / Math.PI).toBeCloseTo(destination.latitude);
     expect((previous.longitude * 180) / Math.PI).toBeCloseTo(destination.longitude);
   });
-  it('frames India before locking the optical axis onto Mumbai through the clouds', () => {
+  it('frames India before locking the optical axis onto Hampi through the clouds', () => {
     const india = flight(4.6, 1.6);
     expect((india.latitude * 180) / Math.PI).toBeCloseTo(20);
     expect((india.longitude * 180) / Math.PI).toBeCloseTo(78);

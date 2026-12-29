@@ -1,0 +1,361 @@
+html:has(.hampi) {
+  scrollbar-width: none;
+  overscroll-behavior: none;
+}
+.hampi {
+  height: 550svh;
+  --edge: clamp(24px, 4.6vw, 88px);
+  --gold: #f5c78f;
+  background: #211914;
+  color: #fff7e7;
+}
+.hampi[data-fallback='true'] {
+  height: 100svh;
+}
+.hampi-stage {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+}
+.hampi-view,
+.hampi-shade {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+[data-ready] .hampi-view,
+.hampi-shade {
+  opacity: 1;
+}
+.hampi-view {
+  touch-action: pan-y;
+  cursor: grab;
+}
+.hampi-view:active {
+  cursor: grabbing;
+}
+.hampi-shade {
+  background:
+    linear-gradient(180deg, #130f0c73, transparent 23%, transparent 53%, #100d0abb 100%),
+    radial-gradient(ellipse at center, transparent 50%, #150d0738);
+  pointer-events: none;
+}
+.hampi-top,
+.hampi-bottom {
+  position: absolute;
+  left: var(--edge);
+  right: var(--edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.hampi-top {
+  top: clamp(22px, 4.5vh, 60px);
+  gap: 28px;
+}
+.hampi-brand,
+.hampi-caption p,
+.hampi-bottom,
+.hampi-chapters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  font-weight: 500;
+  text-shadow: 0 1px 8px #2612047a;
+}
+.hampi-brand {
+  font-family: Georgia, serif;
+  font-size: 18px;
+  letter-spacing: 0.23em;
+  margin-right: auto;
+}
+.hampi-brand svg {
+  width: 40px;
+  color: var(--gold);
+}
+.hampi button {
+  cursor: pointer;
+}
+.hampi-round {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid #fff3da85;
+  background-color: #1f120820;
+  transition: background-color 0.3s;
+}
+.hampi button:hover {
+  color: var(--gold);
+}
+.hampi-round:hover {
+  background-color: #18110a9c;
+}
+.hampi-caption {
+  position: absolute;
+  left: var(--edge);
+  bottom: 18vh;
+  pointer-events: none;
+  animation: lift 0.65s ease-out;
+}
+.hampi-caption p {
+  font-size: 12px;
+  letter-spacing: 0.29em;
+  margin-bottom: 11px;
+  gap: 18px;
+}
+.hampi-caption i {
+  width: 52px;
+  height: 1px;
+  background: var(--gold);
+  position: relative;
+}
+.hampi-caption i:after {
+  content: '';
+  position: absolute;
+  right: 0;
+  width: 6px;
+  height: 6px;
+  top: -2.5px;
+  background: var(--gold);
+  transform: rotate(45deg);
+}
+.hampi h1,
+.hampi h2 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.055em;
+  line-height: 1.08;
+}
+.hampi h1 {
+  font-size: min(9vw, 15vh);
+  text-shadow: 0 3px 30px #1c0b042e;
+  margin-left: -0.047em;
+}
+.hampi-bottom {
+  bottom: clamp(22px, 5vh, 64px);
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+}
+.hampi-bottom nav,
+.hampi-hint,
+.hampi-count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hampi-hint {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.hampi-count {
+  margin-right: 18px;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+}
+.hampi-count span {
+  display: block;
+  width: clamp(60px, 7vw, 120px);
+  height: 1px;
+  background: #fff5;
+}
+.hampi-count i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transition: width 0.5s;
+}
+.hampi-menu {
+  margin: auto;
+  background: #201a15f7;
+  color: inherit;
+  width: min(90%, 435px);
+  border: 1px solid #f4d6a442;
+}
+.hampi-menu::backdrop {
+  background: #17110b87;
+  backdrop-filter: blur(6px);
+}
+.hampi-menu section {
+  padding: 32px;
+}
+.hampi-menu h2 {
+  font-size: 34px;
+}
+.hampi-menu p,
+.hampi-caption div {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 18px 0;
+  color: #eadccd;
+}
+.hampi-caption div {
+  max-width: min(350px, 86vw);
+  pointer-events: auto;
+}
+.hampi-caption button {
+  text-decoration: underline;
+}
+.hampi-menu .hampi-round {
+  float: right;
+  width: 34px;
+  height: 34px;
+  font-size: 20px;
+}
+.hampi-select,
+.hampi-menu section > a {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+  padding: 14px 0;
+  border-top: 1px solid #fff3;
+  font:
+    22px Georgia,
+    serif;
+}
+.hampi-select span {
+  font:
+    12px 'Segoe UI',
+    sans-serif;
+  color: var(--gold);
+}
+.hampi-select svg,
+.hampi-menu section > a svg {
+  margin-left: auto;
+}
+.hampi-select[aria-current],
+.hampi-menu section > a {
+  color: var(--gold);
+}
+.hampi-menu section > a {
+  font:
+    14px 'Segoe UI',
+    sans-serif;
+  padding-bottom: 0;
+}
+@keyframes lift {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+@media (max-width: 820px) {
+  .hampi-hint {
+    display: none;
+  }
+  .hampi-caption {
+    bottom: 16vh;
+  }
+  .hampi h1 {
+    font-size: min(14vw, 14vh);
+  }
+}
+@media (max-width: 570px) {
+  .hampi-top {
+    gap: 13px;
+  }
+  .hampi-brand {
+    font-size: 14px;
+    gap: 7px;
+  }
+  .hampi-brand svg {
+    width: 31px;
+  }
+  .hampi-chapters {
+    font-size: 0;
+    gap: 0;
+    padding: 6px;
+  }
+  .hampi-round {
+    width: 40px;
+    height: 40px;
+  }
+  .hampi-bottom > span {
+    display: none;
+  }
+  .hampi-bottom nav {
+    width: 100%;
+  }
+  .hampi-count {
+    margin-right: auto;
+  }
+  .hampi-count span {
+    width: 22vw;
+  }
+  .hampi-caption p {
+    font-size: 10px;
+    gap: 12px;
+  }
+  .hampi-caption i {
+    width: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hampi * {
+    transition: none;
+    animation: none;
+  }
+}
+.hampi[data-journey='true'][data-fallback='false'] {
+  height: 1020svh;
+  background: #000;
+}
+.hampi[data-journey='true'][data-fallback='false'] .hampi-stage {
+  opacity: 0;
+  transition: opacity 1.35s;
+}
+.hampi[data-journey='true'][data-fallback='false'] .hampi-stage[data-ready] {
+  opacity: 1;
+}
+.hampi-stage .orbit-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hampi-caption {
+  opacity: var(--caption, 1);
+}
+.hampi[data-fallback='true'] .hampi-caption {
+  opacity: 1;
+}
+.hampi-menu .journey-sources {
+  font-size: 12px;
+}
+.journey-sources a {
+  text-decoration: underline;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hampi[data-journey='true'][data-fallback='false'] .hampi-stage {
+    transition: none;
+  }
+}
+.hampi[data-journey='true'] .hampi-stage[data-aerial] h1 {
+  font-size: min(7vw, 9vh);
+}
+.hampi[data-journey='true'] .hampi-stage[data-aerial] .hampi-caption {
+  bottom: 15vh;
+}
+@media (max-width: 570px) and (min-height: 780px) {
+  .hampi[data-journey='true'] .hampi-stage[data-aerial] h1 {
+    font-size: 11vw;
+  }
+  .hampi[data-journey='true'][data-fallback='false'] .hampi-hint {
+    display: flex;
+    left: 0;
+    transform: none;
+    bottom: 50px;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+}

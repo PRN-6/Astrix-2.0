@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../stores/appStore';
-import { duration } from '../scenes/earth/flight';
+import { endTime as duration } from '../scenes/earth/journey';
 import '../styles/orbit.css';
 
 const EarthScene = lazy(() => import('../scenes/earth/EarthScene'));
@@ -76,7 +76,8 @@ function Controls() {
           <h2 id="about-title">Earth</h2>
           <p>
             Scroll, swipe or use the arrow keys to fly over India and through the clouds toward
-            Mumbai, from 7,800 km to 160 km above Earth. Reverse direction to retrace the flight.
+            Hampi, then arc over the temples of the Tungabhadra valley. Reverse direction to retrace
+            the flight.
           </p>
           <p>
             Night lights and regional imagery from{' '}
@@ -87,12 +88,6 @@ function Controls() {
             <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> under{' '}
             <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
           </p>
-          <p>
-            Mumbai land cover adapted under CC BY 4.0. ©{' '}
-            <a href="https://esa-worldcover.org/en/data-access">ESA WorldCover</a> project 2021 /
-            Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover
-            consortium.
-          </p>
         </article>
       </dialog>
     </>
@@ -100,6 +95,14 @@ function Controls() {
 }
 
 export function OrbitPage() {
+  useEffect(() => {
+    const original = document.title;
+    document.title = 'Earth — Orbital';
+
+    return () => {
+      document.title = original;
+    };
+  }, []);
   const supported = useAppStore((s) => s.webglSupported);
   const stage = useRef<HTMLDivElement>(null);
   const alt = useRef<HTMLSpanElement>(null);
@@ -116,7 +119,9 @@ export function OrbitPage() {
     root.style.setProperty('--progress', (time / duration) * 100 + '%');
     root.style.setProperty('--title', String(Math.max(0, 1 - time * 0.62)));
     root.style.setProperty('--cue', String(Math.max(0, 1 - time * 1.5)));
-    alt.current.textContent = kilometers.format(height);
+    alt.current.textContent = kilometers.format(height < 1 ? height * 1000 : height);
+    if (alt.current.nextElementSibling)
+      alt.current.nextElementSibling.textContent = height < 1 ? 'm' : 'km';
     clock.current.textContent = '00:' + String(Math.floor(time)).padStart(2, '0');
   }, []);
   return (
@@ -149,7 +154,7 @@ export function OrbitPage() {
             </div>
             <div className="orbit-timeline">
               <div>
-                <span ref={clock}>00:00</span> <span>/</span> 00:10
+                <span ref={clock}>00:00</span> <span>/</span> 00:{duration}
               </div>
               <input
                 ref={seek}

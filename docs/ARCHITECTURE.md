@@ -4,7 +4,7 @@
 
 AJ ASTRIX 2.0 (YUGANTAR 2027) is built as a modular client-server monorepo with a strict trust boundary between the public browser client and the authoritative backend API.
 
-> **Status:** The Phase 0 foundation includes the frontend shell, a standalone Earth experience at `/`, and the `GET /api/health` endpoint. The health dashboard remains available at `/foundation`. The Earth experience is independent of the planned festival scenes and backend features.
+> **Status:** The Phase 0 foundation includes the frontend shell, an Earth-to-Hampi flight at `/` and `/earth`, the original ground tour at `/hampi`, and the `GET /api/health` endpoint. The health dashboard remains available at `/foundation`. Both scenes run independently of the backend.
 
 ```mermaid
 flowchart TB
@@ -47,18 +47,29 @@ The repository uses **npm workspaces** with native ESM (`"type": "module"`):
   - Client/UI state (reduced-motion preference, WebGL fallback state, modal/nav state) → **Zustand** (`src/stores/`).
   - Server/API data → typed fetch service (`src/services/apiClient.ts`) and feature-level hooks (`src/features/*`).
 
-### Earth experience
+### Hampi environment
 
-`frontend/src/pages/OrbitPage.tsx` provides an uninterrupted scroll surface, keyboard-accessible timeline and fullscreen controls. The lazy-loaded `scenes/earth/EarthScene.tsx` renders locally without API requests. `flight.ts` maps the native scroll range to ten seconds of reversible camera motion. A brief initial fade from black and slow planetary and cloud drift run independently. Reduced motion disables drift, fades and interpolation. Rendering pauses in hidden tabs.
+`frontend/src/pages/HampiPage.tsx` presents a guided study of the YUGANTAR setting. The four stops connect the Tungabhadra riverfront, Virupaksha and its bazaar, the Vittala stone chariot, and Lotus Mahal with the elephant stables. The scene uses artistic proportions and compresses distances to keep the monuments in one continuous camera path.
+
+At `/hampi` the page lazy-loads `frontend/src/scenes/hampi/HampiScene.tsx`. Both tours share the environment builder and rendering code in `landscape.ts`. The modules in this directory build the scene locally. `valley.ts`, `temples.ts` and `courts.ts` place geometry using the shared instanced meshes in `Masonry.ts`. `light.ts` handles the sunset, cached shadows and river reflections. `wildlife.ts` animates the flock. `tour.ts` converts scroll position to reversible camera curves and adjusts framing for narrow screens. Rendering pauses in hidden tabs. Reduced motion turns off ambient movement and easing. If WebGL or asset loading fails, the same navigation provides written descriptions.
+
+Textures under `frontend/public/textures/hampi` are resized CC0 assets from Poly Haven. The scene combines [Industrial Sunset Pure Sky](https://polyhaven.com/a/industrial_sunset_puresky), [Old Sandstone 02](https://polyhaven.com/a/old_sandstone_02), [Stone Floor](https://polyhaven.com/a/stone_floor), [Cliff Side](https://polyhaven.com/a/cliff_side), [Rocky Terrain](https://polyhaven.com/a/rocky_terrain) and [Sandstone Blocks 05](https://polyhaven.com/a/sandstone_blocks_05). The separate `output/hampi/Hampi.glb` snapshot contains grouped geometry, embedded materials, a static water plane and four cameras for editing. Changes to this file do not update the website.
+
+To check the tour, run `npm run dev:frontend` and open the frontend URL. Scroll both ways, select a stop in Locations, use the left and right arrows, drag sideways and double-click to recenter. Check portrait framing and reload with WebGL disabled. Run `npm run test:frontend` for route, fallback and camera tests.
+
+### Earth to Hampi flight
+
+`frontend/src/pages/HampiPage.tsx` uses `scenes/earth/EarthScene.tsx` for the home page. The alternate `/earth` interface in `OrbitPage.tsx` adds a timeline slider. Both use the same reversible 18-second scroll timeline. `flight.ts` handles the first ten seconds, from the orbital sunrise through India's night lights and into blue cloud. `journey.ts` controls the transition and overhead drone arcs. It limits sudden jumps when someone scrolls quickly. Reduced motion maps the scroll position directly and disables idle movement. Rendering pauses in hidden tabs.
+
+Once scrolling begins, the renderer imports the valley and warms up its materials behind the planet. It holds at full cloud cover if the assets are still loading. Between seconds eight and ten the same canvas renders the drone camera first, then composites the remaining wisps over the terrain. Their opacity varies with depth and position. This hides the artistic change in scale and lighting. After ten seconds the globe pass stops. Reversing uses the same curves and cached scene.
 
 The Three.js fragment shader in `planet.frag` traces perspective rays against a sphere and an elevated cloud shell. It approximates atmospheric scattering, ocean reflection, cloud shadows and lens flare in one pass. The maps in `frontend/public/textures/orbit` supply surface data. Narrow displays and GPUs with smaller texture limits use reduced-resolution variants.
 
 - Night emission uses [NASA Earth Observatory Black Marble 2016](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/) with a contrast-adjusted light mask.
-- After the first frame, the scene loads NASA GIBS [Blue Marble shaded relief and bathymetry](https://gibs.earthdata.nasa.gov/twms/epsg4326/all/BlueMarble_ShadedRelief_Bathymetry/) for 59–99° E and 0–40° N, plus regional VIIRS Black Marble lights. The camera turns toward India, then tracks Mumbai. Projected light streaks and depth layers simulate flying through a cloud bank while the camera stays above Earth.
-- The close-up mask uses the built-up, vegetation and water classes from [WorldCover 2021 v200](https://doi.org/10.5281/zenodo.7254221) (Zanaga et al., 2022), downsampled and reclassified for 72–74° E and 18–20° N under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
+- After the first frame, the scene loads NASA GIBS [Blue Marble shaded relief and bathymetry](https://gibs.earthdata.nasa.gov/twms/epsg4326/all/BlueMarble_ShadedRelief_Bathymetry/) for 59–99° E and 0–40° N, plus regional VIIRS Black Marble lights. The camera turns toward India and locks onto Hampi at 15.335° N, 76.46° E.
 - The daytime surface and clouds use resized [Solar System Scope textures](https://www.solarsystemscope.com/textures/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The shader adjusts color and combines cloud samples at several scales.
 
-Run `npm run build:shared`, `npm run test:frontend` and `npm run dev:frontend`. Check the opening at 7,800 km, India at five seconds, the cloud passage at eight seconds and Mumbai at 160 km. Reverse and seek with the timeline. Check portrait layout, reduced motion and the retry message when WebGL 2 is unavailable.
+Run `npm run build:shared`, `npm run test:frontend` and `npm run dev:frontend`. Check the opening at 7,800 km, India at five seconds, the cloud passage at eight seconds, the river at ten seconds and the concluding drone arc at eighteen seconds. Reverse and seek with the timeline. Check portrait layout, reduced motion and the retry message when WebGL 2 is unavailable.
 
 ## 4. Backend Modular Architecture
 

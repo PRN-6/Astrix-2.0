@@ -9,7 +9,7 @@ export function NotFoundPage() {
         The requested route does not exist in this Phase 0 build.
       </p>
       <Link
-        to="/"
+        to="/foundation"
         className="mt-6 rounded border border-[#c8a27a]/50 px-5 py-2 text-sm text-[#efe7d8] transition hover:border-[#c8a27a]"
       >
         Return to Foundation Status
