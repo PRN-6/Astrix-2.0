@@ -56,11 +56,13 @@ export function createLandscape(renderer: WebGLRenderer) {
     water?.update(renderer, camera, elapsed, aerial || camera.position.z > 15);
     renderer.render(scene, camera);
   }
-  async function load() {
+  async function load(onProgress?: (progress: number, label: string) => void) {
     const keys = [
       'sky',
       ...['floor', 'wall', 'cliff', 'stone', 'earth'].flatMap((n) => [n, n + 'Normal']),
     ];
+    let loaded = 0;
+    onProgress?.(0, `Loading scene textures (0/${keys.length})…`);
     await Promise.all(
       keys.map(async (name) => {
         const map = await loader.loadAsync('/textures/hampi/' + name + '.jpg');
@@ -72,9 +74,12 @@ export function createLandscape(renderer: WebGLRenderer) {
         map.wrapS = map.wrapT = RepeatWrapping;
         map.anisotropy = 2;
         textures[name] = map;
+        loaded++;
+        onProgress?.(loaded / keys.length, `Loading scene textures (${loaded}/${keys.length})…`);
       }),
     );
     if (closed) return;
+    onProgress?.(1, 'Preparing view…');
     masonry = new Masonry(textures);
     valley(masonry);
     bazaar(masonry);

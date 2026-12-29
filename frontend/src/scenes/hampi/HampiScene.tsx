@@ -4,9 +4,13 @@ import { useAppStore } from '../../stores/appStore';
 import { createLandscape } from './landscape';
 import { stopAt, tourPosition, viewpoint } from './tour';
 
-type Props = { onFrame: (index: number) => void; onError: () => void };
+type Props = {
+  onFrame: (index: number) => void;
+  onError: () => void;
+  onProgress?: (progress: number, label: string) => void;
+};
 
-function mount(canvas: HTMLCanvasElement, { onFrame, onError }: Props) {
+function mount(canvas: HTMLCanvasElement, { onFrame, onError, onProgress }: Props) {
   const renderer = new WebGLRenderer({
     canvas,
     antialias: true,
@@ -103,7 +107,7 @@ function mount(canvas: HTMLCanvasElement, { onFrame, onError }: Props) {
   canvas.addEventListener('dblclick', recenter);
   canvas.addEventListener('webglcontextlost', onError);
   void landscape
-    .load()
+    .load(onProgress)
     .then(() => {
       ready = true;
       request();
@@ -128,15 +132,15 @@ function mount(canvas: HTMLCanvasElement, { onFrame, onError }: Props) {
   };
 }
 
-export default function HampiScene({ onFrame, onError }: Props) {
+export default function HampiScene({ onFrame, onError, onProgress }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!ref.current) return;
     try {
-      return mount(ref.current, { onFrame, onError });
+      return mount(ref.current, { onFrame, onError, onProgress });
     } catch {
       onError();
     }
-  }, [onFrame, onError]);
+  }, [onFrame, onError, onProgress]);
   return <canvas ref={ref} aria-hidden="true" className="hampi-view" />;
 }

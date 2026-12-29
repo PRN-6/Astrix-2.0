@@ -1,3 +1,11 @@
+@font-face {
+  font-family: 'Teko';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: block;
+  src: url('/fonts/teko-latin.woff2') format('woff2');
+}
+
 html:has(.hampi) {
   scrollbar-width: none;
   overscroll-behavior: none;
@@ -143,6 +151,33 @@ html:has(.hampi) {
   text-shadow: 0 3px 30px #1c0b042e;
   margin-left: -0.047em;
 }
+.hampi h1.hampi-title-astrix {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-family: 'Teko', 'Arial Narrow', sans-serif;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 0.82;
+  color: #ffffff;
+  font-size: clamp(68px, min(12vw, 17.5vh), 168px);
+  margin-left: -0.02em;
+}
+.hampi h1.hampi-title-astrix > span:first-child {
+  display: inline-block;
+  transform: scaleY(1.28);
+  transform-origin: left bottom;
+}
+.hampi-title-year {
+  display: inline-block;
+  margin-top: 0.14em;
+  font-size: 0.42em;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  line-height: 1;
+  color: var(--gold);
+}
 .hampi-bottom {
   bottom: clamp(22px, 5vh, 64px);
   font-variant-numeric: tabular-nums;
@@ -262,6 +297,9 @@ html:has(.hampi) {
   .hampi h1 {
     font-size: min(14vw, 14vh);
   }
+  .hampi h1.hampi-title-astrix {
+    font-size: clamp(58px, 18vw, 128px);
+  }
 }
 @media (max-width: 570px) {
   .hampi-top {
@@ -374,5 +412,142 @@ html:has(.hampi) {
   }
   .hampi[data-journey='true'] .hampi-stage[data-aerial] .hampi-caption {
     bottom: 16vh;
+  }
+}
+
+.hampi-altimeter {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  pointer-events: none;
+  text-shadow: 0 2px 14px #000c;
+  --alt-progress: 0;
+  opacity: 0;
+  transform: translateX(10px);
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+
+.hampi-altimeter[data-visible='true'] {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.hampi-alt-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  align-self: center;
+  text-align: right;
+}
+
+.hampi-alt-label {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #dbe5f2cc;
+  margin-bottom: 2px;
+}
+
+.hampi-alt-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: 'Teko', 'Arial Narrow', sans-serif;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.84;
+  color: #ffffff;
+}
+
+.hampi-alt-value span {
+  font-size: clamp(38px, 4.6vw, 66px);
+  font-weight: 500;
+  letter-spacing: 0.015em;
+}
+
+.hampi-alt-value small {
+  font-size: clamp(14px, 1.4vw, 19px);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+
+.hampi-alt-coords {
+  margin-top: 5px;
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.09em;
+  color: #dbe5f2b3;
+  white-space: pre;
+}
+
+.hampi-alt-ruler {
+  position: relative;
+  height: 100%;
+  width: 18px;
+}
+
+.hampi-alt-ticks {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  height: 100%;
+  border-right: 1px solid #fff3;
+}
+
+.hampi-alt-ticks i {
+  display: block;
+  width: 6px;
+  height: 1px;
+  background: #ffffff52;
+}
+
+.hampi-alt-ticks i[data-major] {
+  width: 12px;
+  background: #ffffffb3;
+}
+
+.hampi-alt-marker {
+  position: absolute;
+  right: 0;
+  top: calc(var(--alt-progress) * 100%);
+  width: 22px;
+  height: 2px;
+  transform: translateY(calc(var(--alt-progress) * -100%));
+  background: var(--gold);
+  box-shadow: 0 0 8px #f5c78f99;
+}
+
+@media (max-width: 640px) {
+  .hampi-altimeter {
+    right: 0;
+    gap: 8px;
+  }
+  .hampi-alt-value span {
+    font-size: 32px;
+  }
+  .hampi-alt-coords {
+    display: none;
+  }
+  .hampi-alt-ruler {
+    height: 100%;
+    width: 12px;
+  }
+  .hampi-alt-ticks i {
+    width: 4px;
+  }
+  .hampi-alt-ticks i[data-major] {
+    width: 9px;
+  }
+  .hampi-alt-marker {
+    width: 14px;
   }
 }

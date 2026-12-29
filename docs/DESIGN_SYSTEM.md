@@ -67,6 +67,7 @@ Prefer self-hosted `.woff2` fonts (under `frontend/public/fonts/`) or verified o
 
 **Rules:**
 
+- **Active Hero Font (Current Prototype):** `Teko` variable Latin WOFF2 (`400–700`, SIL OFL, ~15 KB) is self-hosted at `frontend/public/fonts/teko-latin.woff2` and preloaded in `frontend/index.html` for the opening **`AJ-ASTRIX` / `2027`** lockup and the right-edge altitude readout.
 - Use `font-variant-numeric: tabular-nums` for fees, seat counts, dates, and analytics metrics.
 - Limit body copy line length to `60–72ch` for comfortable reading.
 - Minimum body size `16px` (`1rem`) on desktop and mobile public pages; admin dense tables `14px` minimum.
