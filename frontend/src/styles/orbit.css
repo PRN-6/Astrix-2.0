@@ -297,8 +297,45 @@ html:has(.orbital) {
     bottom: 18px;
   }
 }
+@keyframes orbit-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes orbit-tracking {
+  from {
+    opacity: 0;
+    letter-spacing: 0.62em;
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.48em;
+  }
+}
+
+.orbit-stage[data-ready] .orbit-header {
+  animation: orbit-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.orbit-stage[data-ready] h1 {
+  animation: orbit-tracking 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+
+.orbit-stage[data-ready] .orbit-hud {
+  animation: orbit-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .orbit-cue path {
+  .orbit-cue path,
+  .orbit-stage[data-ready] .orbit-header,
+  .orbit-stage[data-ready] h1,
+  .orbit-stage[data-ready] .orbit-hud {
     animation: none;
   }
   .orbit-stage {

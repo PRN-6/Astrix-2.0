@@ -165,7 +165,37 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
   const [index, setIndex] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
+  const menuCloseTimer = useRef<number | null>(null);
   const current = useRef(0);
+  const openMenu = useCallback(() => {
+    if (menuCloseTimer.current !== null) {
+      window.clearTimeout(menuCloseTimer.current);
+      menuCloseTimer.current = null;
+    }
+    menu.current?.removeAttribute('data-closing');
+    if (menu.current && !menu.current.open) menu.current.showModal();
+  }, []);
+  const closeMenu = useCallback(() => {
+    const dialog = menu.current;
+    if (!dialog?.open) return;
+    if (reduced) {
+      dialog.removeAttribute('data-closing');
+      dialog.close();
+      return;
+    }
+    if (menuCloseTimer.current !== null) return;
+    dialog.setAttribute('data-closing', 'true');
+    menuCloseTimer.current = window.setTimeout(() => {
+      menuCloseTimer.current = null;
+      dialog.removeAttribute('data-closing');
+      dialog.close();
+    }, 420);
+  }, [reduced]);
+  useEffect(() => {
+    return () => {
+      if (menuCloseTimer.current !== null) window.clearTimeout(menuCloseTimer.current);
+    };
+  }, []);
   const fallback = failed || webgl === false;
   const showError = useCallback(() => setFailed(true), []);
   const onProgress = useCallback((progress: number, label: string) => {
@@ -228,7 +258,7 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
   const go = useCallback(
     (target: number) => {
       cancelAutoFlight.current();
-      if (menu.current?.open) menu.current.close();
+      closeMenu();
       const next = (target + locations.length) % locations.length;
       if (fallback) {
         setIndex(next);
@@ -241,7 +271,7 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
         behavior: reduced ? 'instant' : 'smooth',
       });
     },
-    [fallback, reduced, locations, journey, lastStop],
+    [fallback, reduced, locations, journey, lastStop, closeMenu],
   );
   useEffect(() => {
     if (!journey || fallback || !sceneReady || reduced) {
@@ -417,11 +447,7 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
               decoding="async"
             />
           </div>
-          <button
-            className="hampi-round hampi-burger"
-            aria-label="Open menu"
-            onClick={() => menu.current?.showModal()}
-          >
+          <button className="hampi-round hampi-burger" aria-label="Open menu" onClick={openMenu}>
             <svg
               width="20"
               height="20"
@@ -493,12 +519,7 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
         {journey && index === 2 && !fallback && (
           <nav className="stage-quick-nav" aria-label="Quick links">
             {QUICK_NAV_ITEMS.map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                className="stage-quick-row"
-                onClick={() => menu.current?.showModal()}
-              >
+              <button key={item.label} type="button" className="stage-quick-row" onClick={openMenu}>
                 <span className="stage-quick-label">{item.label}</span>
                 <span className="stage-quick-meta">{item.meta}</span>
               </button>
@@ -542,7 +563,15 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
             </nav>
           )}
         </footer>
-        <dialog ref={menu} className="site-menu" aria-label="Site navigation">
+        <dialog
+          ref={menu}
+          className="site-menu"
+          aria-label="Site navigation"
+          onCancel={(e) => {
+            e.preventDefault();
+            closeMenu();
+          }}
+        >
           <div className="site-menu-inner">
             <div className="site-menu-top">
               <img
@@ -556,7 +585,7 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
               <button
                 className="hampi-round hampi-burger"
                 aria-label="Close menu"
-                onClick={() => menu.current?.close()}
+                onClick={closeMenu}
               >
                 <svg
                   width="20"
@@ -590,18 +619,10 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
             </nav>
 
             <div className="site-menu-footer">
-              <div className="site-menu-chapters" aria-label="Scenes">
-                {locations.map((s, i) => (
-                  <button
-                    key={s.name}
-                    type="button"
-                    aria-current={index === i ? 'step' : undefined}
-                    onClick={() => go(i)}
-                  >
-                    0{i + 1} {s.name}
-                  </button>
-                ))}
-                {!journey && (
+              <div className="site-menu-chapters">
+                {journey ? (
+                  <span style={{ color: 'var(--gold)' }}>2.0</span>
+                ) : (
                   <Link reloadDocument to="/">
                     Fly from Earth <Arrow />
                   </Link>

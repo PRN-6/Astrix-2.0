@@ -24,3 +24,36 @@ body {
     BlinkMacSystemFont,
     sans-serif;
 }
+
+@keyframes foundation-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+main > header,
+main > section {
+  animation: foundation-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+main > section:nth-of-type(1) {
+  animation-delay: 0.08s;
+}
+main > section:nth-of-type(2) {
+  animation-delay: 0.16s;
+}
+main > section:nth-of-type(3) {
+  animation-delay: 0.24s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main > header,
+  main > section {
+    animation: none;
+  }
+}

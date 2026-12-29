@@ -695,8 +695,60 @@ html:has(.hampi) {
 .site-menu[open] .site-menu-link:nth-child(4) {
   animation: site-menu-from-left 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
 }
+@keyframes site-menu-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes site-menu-to-left {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-56px);
+  }
+}
+
+@keyframes site-menu-to-right {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(56px);
+  }
+}
+
 .site-menu[open] .site-menu-link:nth-child(5) {
   animation: site-menu-from-right 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+.site-menu[data-closing='true'] {
+  pointer-events: none;
+  animation: site-menu-out 0.34s ease-in 0.08s both;
+}
+
+.site-menu[data-closing='true'] .site-menu-link:nth-child(1) {
+  animation: site-menu-to-left 0.28s cubic-bezier(0.4, 0, 0.85, 0.55) 0s both;
+}
+.site-menu[data-closing='true'] .site-menu-link:nth-child(2) {
+  animation: site-menu-to-left 0.28s cubic-bezier(0.4, 0, 0.85, 0.55) 0.04s both;
+}
+.site-menu[data-closing='true'] .site-menu-link:nth-child(3) {
+  animation: site-menu-to-right 0.28s cubic-bezier(0.4, 0, 0.85, 0.55) 0.04s both;
+}
+.site-menu[data-closing='true'] .site-menu-link:nth-child(4) {
+  animation: site-menu-to-left 0.28s cubic-bezier(0.4, 0, 0.85, 0.55) 0.07s both;
+}
+.site-menu[data-closing='true'] .site-menu-link:nth-child(5) {
+  animation: site-menu-to-right 0.28s cubic-bezier(0.4, 0, 0.85, 0.55) 0.07s both;
 }
 
 .site-menu-inner {
@@ -883,7 +935,9 @@ html:has(.hampi) {
 
 @media (prefers-reduced-motion: reduce) {
   .site-menu[open],
-  .site-menu[open] .site-menu-link {
+  .site-menu[open] .site-menu-link,
+  .site-menu[data-closing='true'],
+  .site-menu[data-closing='true'] .site-menu-link {
     animation: none;
   }
 }
@@ -944,5 +998,219 @@ html:has(.hampi) {
 @media (max-aspect-ratio: 6/5) {
   .stage-quick-nav {
     display: none;
+  }
+}
+
+/* ============================================================================
+ * Cohesive typography entrance choreography
+ * Physical referent: carved stone settling into place (heavy, calm, no bounce)
+ * ============================================================================ */
+
+@keyframes text-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes text-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes text-slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes rule-draw {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes hero-astrix-reveal {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(24px) scaleY(1.28);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(-10% 0 -10% 0);
+    transform: translateY(0) scaleY(1.28);
+  }
+}
+
+@keyframes tracking-settle-year {
+  from {
+    opacity: 0;
+    letter-spacing: 0.36em;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.24em;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tracking-settle-tagline {
+  from {
+    opacity: 0;
+    letter-spacing: 0.34em;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.22em;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lotus-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Header & footer settle after loading screen dismisses (or immediately in fallback) */
+.hampi-stage[data-ready] .hampi-top,
+.hampi[data-fallback='true'] .hampi-top {
+  animation: text-drop 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.hampi-stage[data-ready] .hampi-bottom > span,
+.hampi[data-fallback='true'] .hampi-bottom > span {
+  animation: text-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+}
+
+.hampi-stage[data-ready] .hampi-hint,
+.hampi[data-fallback='true'] .hampi-hint {
+  animation: text-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.42s both;
+}
+
+/* Opening AJ-ASTRIX / 2027 reveal timed to play right after the loader fades */
+.hampi-stage[data-ready] h1.hampi-title-astrix > span:first-child,
+.hampi[data-fallback='true'] h1.hampi-title-astrix > span:first-child {
+  animation: hero-astrix-reveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+.hampi-stage[data-ready] .hampi-title-year,
+.hampi[data-fallback='true'] .hampi-title-year {
+  animation: tracking-settle-year 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.42s both;
+}
+
+/* Standard chapter titles (/hampi) */
+.hampi-caption p {
+  animation: text-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+}
+
+.hampi-caption p i {
+  transform-origin: left center;
+  animation: rule-draw 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.hampi-caption > h1:not(.hampi-title-astrix) {
+  animation: text-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+/* TATVA lotus lockup choreography */
+.tatva-lotus {
+  animation: lotus-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+
+.tatva-wordmark {
+  animation: text-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+.tatva-tagline {
+  animation: tracking-settle-tagline 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+}
+
+/* Bottom-left quick-link rows staggered from left */
+.stage-quick-nav {
+  animation: none;
+}
+
+.stage-quick-row:nth-child(1) {
+  animation: text-slide-left 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+.stage-quick-row:nth-child(2) {
+  animation: text-slide-left 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both;
+}
+.stage-quick-row:nth-child(3) {
+  animation: text-slide-left 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+}
+
+/* Full-screen menu header, footer & link text synchronized with box entrance/exit */
+.site-menu[open] .site-menu-top {
+  animation: text-drop 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+}
+
+.site-menu[open] .site-menu-footer {
+  animation: text-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+.site-menu[data-closing='true'] .site-menu-top,
+.site-menu[data-closing='true'] .site-menu-footer {
+  animation: site-menu-out 0.22s ease-in both;
+}
+
+/* Subtle reveal for fallback description & altimeter text when revealed */
+.hampi-caption div {
+  animation: text-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.26s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hampi-stage[data-ready] .hampi-top,
+  .hampi-stage[data-ready] .hampi-bottom > span,
+  .hampi-stage[data-ready] .hampi-hint,
+  .hampi-stage[data-ready] h1.hampi-title-astrix > span:first-child,
+  .hampi-stage[data-ready] .hampi-title-year,
+  .hampi[data-fallback='true'] .hampi-top,
+  .hampi[data-fallback='true'] .hampi-bottom > span,
+  .hampi[data-fallback='true'] .hampi-hint,
+  .hampi[data-fallback='true'] h1.hampi-title-astrix > span:first-child,
+  .hampi[data-fallback='true'] .hampi-title-year,
+  .hampi-caption p,
+  .hampi-caption p i,
+  .hampi-caption > h1:not(.hampi-title-astrix),
+  .hampi-caption div,
+  .tatva-lotus,
+  .tatva-wordmark,
+  .tatva-tagline,
+  .stage-quick-row,
+  .site-menu[open] .site-menu-top,
+  .site-menu[open] .site-menu-footer,
+  .site-menu[data-closing='true'] .site-menu-top,
+  .site-menu[data-closing='true'] .site-menu-footer {
+    animation: none;
   }
 }
