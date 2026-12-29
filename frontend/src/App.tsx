@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { OrbitPage } from './pages/OrbitPage';
 import { FoundationPage } from './pages/FoundationPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { useAppStore } from './stores/appStore';
@@ -8,7 +9,7 @@ import { useAppStore } from './stores/appStore';
 function detectWebGLSupport(): boolean {
   try {
     const canvas = document.createElement('canvas');
-    return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+    return Boolean(canvas.getContext('webgl2'));
   } catch {
     return false;
   }
@@ -40,7 +41,8 @@ export function App() {
     <ErrorBoundary>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<FoundationPage />} />
+          <Route path="/" element={<OrbitPage />} />
+          <Route path="/foundation" element={<FoundationPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>

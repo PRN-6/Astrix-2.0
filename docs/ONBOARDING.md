@@ -170,7 +170,8 @@ npm.cmd run dev:frontend
 
 ### Verify Local URLs
 
-- **Frontend:** `http://localhost:5173`
+- **Frontend (Earth — Orbital 3D experience):** `http://localhost:5173/` (standalone, no backend dependency)
+- **Frontend (Phase 0 Status & Health Dashboard):** `http://localhost:5173/foundation`
 - **Backend Health API:** `http://localhost:5000/api/health` (returns HTTP `200` with JSON status)
 
 ---

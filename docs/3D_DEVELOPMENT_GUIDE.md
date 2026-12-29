@@ -92,3 +92,15 @@ Before requesting review on a 3D PR, manually test and note results in the PR:
 - Heavy bloom, chromatic aberration, or excessive glowing neon particles (conflicts with both performance and [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)).
 - Loading uncompressed 50 MB `.glb` or 4K PNG textures directly from `public/`.
 - Putting React forms inside WebGL HTML portals when normal DOM overlays are cleaner and more accessible.
+
+---
+
+## 8. Existing Prototype: Standalone Earth — Orbital (`src/scenes/earth/`)
+
+A standalone WebGL 2 scroll-driven Earth flight prototype is currently mounted at `/` (`OrbitPage.tsx`). It is independent of the planned YUGANTAR temple/gopuram scenes (Phase 2) and makes no backend API requests.
+
+- **Files:** `frontend/src/pages/OrbitPage.tsx`, `frontend/src/styles/orbit.css`, `frontend/src/scenes/earth/{EarthScene.tsx,flight.ts,flight.test.ts,planet.frag}`, `frontend/public/textures/orbit/`.
+- **Rendering:** Single-pass perspective ray-traced sphere + cloud shell shader (`planet.frag`) with atmospheric scattering, ocean reflection, cloud shadows, and projected cloud-bank layers.
+- **Flight & Controls:** `flight.ts` maps native scroll range to 10 seconds of reversible motion (7,800 km opening → India at ~4.6 s → cloud passage ~8 s → Mumbai at 160 km), paired with an accessible timeline seek slider, About dialog (with NASA / Solar System Scope / ESA WorldCover attributions), and fullscreen toggle.
+- **Performance & Hygiene Already Applied:** Lazy-loaded `EarthScene`, progressive two-stage loading (global textures first, then India/Mumbai regional maps), automatic `-small` texture selection for narrow viewports (`< 800px`) or `maxTextureSize < 8192`, DPR cap (`<= 2` desktop / `<= 1.5` compact, capped at 2.4M pixels), hidden-tab pause (`visibilitychange`), `prefers-reduced-motion` support, `webglcontextlost` fallback, and full geometry/material/texture/renderer disposal on unmount.
+- **Texture Payload Note:** All 12 files in `frontend/public/textures/orbit/` total ~12.7 MiB (~13.3 MB). Per-session downloads are ~5.0 MiB initial + ~4.9 MiB regional on desktop (`~9.9 MiB` / ~10.4 MB total), or ~1.3 MiB initial + ~1.5 MiB regional on compact devices (`~2.8 MiB` / ~2.9 MB total). Because the initial desktop download exceeds the general 3–4 MB hero target above, evaluate KTX2/further downscaling before combining with future fest scenes.

@@ -4,7 +4,17 @@ import { App } from './App';
 
 describe('frontend Phase 0 foundation', () => {
   afterEach(() => {
+    window.history.replaceState(null, '', '/');
     vi.restoreAllMocks();
+  });
+
+  it('keeps the Earth page independent of backend health and handles unavailable WebGL', () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'Earth' })).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('WebGL 2');
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('renders brand hierarchy and online backend health status', async () => {
@@ -27,6 +37,7 @@ describe('frontend Phase 0 foundation', () => {
       ),
     );
 
+    window.history.replaceState(null, '', '/foundation');
     render(<App />);
 
     expect(screen.getByRole('heading', { name: /AJ ASTRIX 2.0/i })).toBeInTheDocument();
@@ -43,6 +54,7 @@ describe('frontend Phase 0 foundation', () => {
   it('gracefully reports when backend is unreachable', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('Network down'));
 
+    window.history.replaceState(null, '', '/foundation');
     render(<App />);
 
     await waitFor(() => {

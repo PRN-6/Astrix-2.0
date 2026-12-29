@@ -4,7 +4,7 @@
 
 AJ ASTRIX 2.0 (YUGANTAR 2027) is built as a modular client-server monorepo with a strict trust boundary between the public browser client and the authoritative backend API.
 
-> **Status:** Only the Phase 0 monorepo foundation, minimal frontend shell, and `GET /api/health` endpoint exist today. Database models, authentication, events, registration, payments, Cloudinary, Brevo, QR check-in, certificates, and 3D scenes are **planned** for Phases 1–9.
+> **Status:** The Phase 0 foundation includes the frontend shell, a standalone Earth experience at `/`, and the `GET /api/health` endpoint. The health dashboard remains available at `/foundation`. The Earth experience is independent of the planned festival scenes and backend features.
 
 ```mermaid
 flowchart TB
@@ -46,6 +46,19 @@ The repository uses **npm workspaces** with native ESM (`"type": "module"`):
 - **State Separation:**
   - Client/UI state (reduced-motion preference, WebGL fallback state, modal/nav state) → **Zustand** (`src/stores/`).
   - Server/API data → typed fetch service (`src/services/apiClient.ts`) and feature-level hooks (`src/features/*`).
+
+### Earth experience
+
+`frontend/src/pages/OrbitPage.tsx` provides an uninterrupted scroll surface, keyboard-accessible timeline and fullscreen controls. The lazy-loaded `scenes/earth/EarthScene.tsx` renders locally without API requests. `flight.ts` maps the native scroll range to ten seconds of reversible camera motion. A brief initial fade from black and slow planetary and cloud drift run independently. Reduced motion disables drift, fades and interpolation. Rendering pauses in hidden tabs.
+
+The Three.js fragment shader in `planet.frag` traces perspective rays against a sphere and an elevated cloud shell. It approximates atmospheric scattering, ocean reflection, cloud shadows and lens flare in one pass. The maps in `frontend/public/textures/orbit` supply surface data. Narrow displays and GPUs with smaller texture limits use reduced-resolution variants.
+
+- Night emission uses [NASA Earth Observatory Black Marble 2016](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/) with a contrast-adjusted light mask.
+- After the first frame, the scene loads NASA GIBS [Blue Marble shaded relief and bathymetry](https://gibs.earthdata.nasa.gov/twms/epsg4326/all/BlueMarble_ShadedRelief_Bathymetry/) for 59–99° E and 0–40° N, plus regional VIIRS Black Marble lights. The camera turns toward India, then tracks Mumbai. Projected light streaks and depth layers simulate flying through a cloud bank while the camera stays above Earth.
+- The close-up mask uses the built-up, vegetation and water classes from [WorldCover 2021 v200](https://doi.org/10.5281/zenodo.7254221) (Zanaga et al., 2022), downsampled and reclassified for 72–74° E and 18–20° N under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
+- The daytime surface and clouds use resized [Solar System Scope textures](https://www.solarsystemscope.com/textures/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The shader adjusts color and combines cloud samples at several scales.
+
+Run `npm run build:shared`, `npm run test:frontend` and `npm run dev:frontend`. Check the opening at 7,800 km, India at five seconds, the cloud passage at eight seconds and Mumbai at 160 km. Reverse and seek with the timeline. Check portrait layout, reduced motion and the retry message when WebGL 2 is unavailable.
 
 ## 4. Backend Modular Architecture
 

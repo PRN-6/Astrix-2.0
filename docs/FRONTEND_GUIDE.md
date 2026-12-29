@@ -21,6 +21,26 @@ Practical conventions for working in `frontend/` (React + Vite + TypeScript + Ta
 
 > **Rule:** Never duplicate domain enums or validation schemas inside `frontend/src/types/`. Import them from `@astrix/shared`.
 
+### Current Routes (Implemented)
+
+| Route         | Page             | Notes                                                                                                                          |
+| ------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `/`           | `OrbitPage`      | Standalone lazy-loaded WebGL 2 Earth flight experience (`src/scenes/earth/`, `src/styles/orbit.css`). Makes zero API requests. |
+| `/foundation` | `FoundationPage` | Phase 0 brand hierarchy & live `/api/health` connectivity status dashboard.                                                    |
+| `*`           | `NotFoundPage`   | Fallback 404 route.                                                                                                            |
+
+`src/App.tsx` checks `canvas.getContext('webgl2')` (WebGL 2 required for the Earth shader) and syncs `prefers-reduced-motion` into `useAppStore`.
+
+### Current Routes (Implemented)
+
+| Route         | Page             | Notes                                                                                                                                      |
+| ------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`           | `OrbitPage`      | Standalone lazy-loaded WebGL 2 Earth flight experience (`src/scenes/earth/`, `src/styles/orbit.css`). Makes zero API requests.             |
+| `/foundation` | `FoundationPage` | Phase 0 brand hierarchy & live `/api/health` connectivity status dashboard.                                                                |
+| `*`           | `NotFoundPage`   | Fallback 404 route.                                                                                                                        |
+
+`src/App.tsx` checks `canvas.getContext('webgl2')` (WebGL 2 required for the Earth shader) and syncs `prefers-reduced-motion` into `useAppStore`.
+
 ---
 
 ## 2. State Management Boundary
