@@ -252,7 +252,14 @@ Indexes:
 - `{ targetType: 1, targetId: 1, createdAt: -1 }`
 - `{ action: 1, createdAt: -1 }`
 
-## 3. MongoDB Atlas M0 Sizing Notes
+## 3. Planned Phase 8 Collections (Summary)
+
+Two additional collections are planned for **Phase 8** (not implemented yet):
+
+- **`checkin_tickets`** — Opaque SHA-256-hashed QR passes (`tokenHash` unique), `status` (`ACTIVE | CHECKED_IN | REVOKED`), atomic gate claim metadata. Full draft schema in [QR_CHECKIN.md](./QR_CHECKIN.md).
+- **`certificates`** — Immutable recipient snapshot, `certificateCode` (unique), award `type`, status, optional PDF metadata, and revocation metadata. Full draft schema in [CERTIFICATE_SYSTEM.md](./CERTIFICATE_SYSTEM.md).
+
+## 4. MongoDB Atlas M0 Sizing Notes
 
 M0 provides **512 MB storage**, **500 max connections**, and **shared CPU/RAM**.
 Estimated fest footprint (e.g., 2,000 registrations, 2,500 students, 2,500 payments, 15,000 email jobs, 10,000 audit logs): **~15–40 MB total** including indexes — well within M0 limits as long as:

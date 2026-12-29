@@ -5,10 +5,10 @@
 # (e.g. `@alice`) BEFORE enforcing "Require review from Code Owners" in
 # GitHub branch protection rules.
 #
-# Suggested 3-developer team mapping (see docs/TEAM_ROLES.md):
-#   <DEV_1_GITHUB_USERNAME> -> Tech Lead / Backend, Security, DB, DevOps
-#   <DEV_2_GITHUB_USERNAME> -> Frontend / UI, Design System, Forms, Admin UI
-#   <DEV_3_GITHUB_USERNAME> -> Creative / 3D Experience, Blender Assets, Motion
+# Proposed 3-developer team mapping (configurable — see docs/TEAM_ROLES.md):
+#   <DEV_1_GITHUB_USERNAME> -> Project Lead / Architecture, 3D Experience, Visual Identity, Integration & Deploy Coord.
+#   <DEV_2_GITHUB_USERNAME> -> Backend Developer / DB, API, Auth, Registration, Payments, Cloudinary, Brevo, Security
+#   <DEV_3_GITHUB_USERNAME> -> Frontend Developer / Public UI, Events, Registration UI, Admin UI, Responsive & A11y
 #
 # Note: Lines are intentionally commented out until real usernames are added
 # so GitHub does not treat invalid placeholder handles as broken syntax.
@@ -18,32 +18,34 @@
 # *                                     @<DEV_1_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME> @<DEV_3_GITHUB_USERNAME>
 
 # Shared contracts (affects both frontend and backend)
-# /shared/                              @<DEV_1_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME>
+# /shared/                              @<DEV_1_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME> @<DEV_3_GITHUB_USERNAME>
 
-# Backend, Database, Security, Payments, Email
-# /backend/                             @<DEV_1_GITHUB_USERNAME>
-# /backend/src/modules/auth/            @<DEV_1_GITHUB_USERNAME>
-# /backend/src/modules/payments/        @<DEV_1_GITHUB_USERNAME>
-# /backend/src/modules/uploads/         @<DEV_1_GITHUB_USERNAME>
-# /backend/src/middleware/              @<DEV_1_GITHUB_USERNAME>
+# 3D Experience, Scenes, Motion & Public 3D Assets (Developer 1 — Project Lead)
+# /frontend/src/scenes/                 @<DEV_1_GITHUB_USERNAME>
+# /frontend/src/sections/               @<DEV_1_GITHUB_USERNAME> @<DEV_3_GITHUB_USERNAME>
+# /frontend/public/models/              @<DEV_1_GITHUB_USERNAME>
+# /frontend/public/textures/            @<DEV_1_GITHUB_USERNAME>
 
-# Frontend Application & Admin Dashboard
-# /frontend/                            @<DEV_2_GITHUB_USERNAME>
-# /frontend/src/features/admin/         @<DEV_2_GITHUB_USERNAME> @<DEV_1_GITHUB_USERNAME>
-# /frontend/src/features/registration/  @<DEV_2_GITHUB_USERNAME> @<DEV_1_GITHUB_USERNAME>
-# /frontend/src/features/payment/       @<DEV_2_GITHUB_USERNAME> @<DEV_1_GITHUB_USERNAME>
+# Backend, Database, Security, Payments, Email, QR & Certificates (Developer 2)
+# /backend/                             @<DEV_2_GITHUB_USERNAME>
+# /backend/src/modules/auth/            @<DEV_2_GITHUB_USERNAME>
+# /backend/src/modules/payments/        @<DEV_2_GITHUB_USERNAME>
+# /backend/src/modules/uploads/         @<DEV_2_GITHUB_USERNAME>
+# /backend/src/middleware/              @<DEV_2_GITHUB_USERNAME>
 
-# 3D Scenes, Shaders, Motion & Public 3D Assets
-# /frontend/src/scenes/                 @<DEV_3_GITHUB_USERNAME>
-# /frontend/src/sections/               @<DEV_3_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME>
-# /frontend/public/models/              @<DEV_3_GITHUB_USERNAME>
-# /frontend/public/textures/            @<DEV_3_GITHUB_USERNAME>
+# Frontend Application, Forms & Admin Dashboard UI (Developer 3)
+# /frontend/                            @<DEV_3_GITHUB_USERNAME>
+# /frontend/src/features/events/        @<DEV_3_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME>
+# /frontend/src/features/registration/  @<DEV_3_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME>
+# /frontend/src/features/payment/       @<DEV_3_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME>
+# /frontend/src/features/admin/         @<DEV_3_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME>
 
 # Governance, CI/CD & Documentation
-# /.github/                             @<DEV_1_GITHUB_USERNAME>
+# /.github/                             @<DEV_1_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME>
 # /AGENTS.md                            @<DEV_1_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME> @<DEV_3_GITHUB_USERNAME>
 # /CONTRIBUTING.md                      @<DEV_1_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME> @<DEV_3_GITHUB_USERNAME>
-# /docs/SECURITY.md                     @<DEV_1_GITHUB_USERNAME>
-# /docs/DEPLOYMENT.md                   @<DEV_1_GITHUB_USERNAME>
-# /docs/DESIGN_SYSTEM.md                @<DEV_2_GITHUB_USERNAME> @<DEV_3_GITHUB_USERNAME>
-# /docs/3D_DEVELOPMENT_GUIDE.md         @<DEV_3_GITHUB_USERNAME>
+# /docs/SECURITY.md                     @<DEV_2_GITHUB_USERNAME> @<DEV_1_GITHUB_USERNAME>
+# /docs/PAYMENT_SYSTEM.md               @<DEV_2_GITHUB_USERNAME> @<DEV_1_GITHUB_USERNAME>
+# /docs/DEPLOYMENT.md                   @<DEV_1_GITHUB_USERNAME> @<DEV_2_GITHUB_USERNAME>
+# /docs/DESIGN_SYSTEM.md                @<DEV_1_GITHUB_USERNAME> @<DEV_3_GITHUB_USERNAME>
+# /docs/3D_DEVELOPMENT_GUIDE.md         @<DEV_1_GITHUB_USERNAME>

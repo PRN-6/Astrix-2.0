@@ -42,7 +42,7 @@ astrix-2.0/
 
 ## Prerequisites
 
-- **Node.js** 20+ LTS (tested locally with Node v26.15.1 and npm 11.21.3)
+- **Node.js** `>= 22.22.2` (CI uses Node 22 LTS; tested locally on Node v26.15.1 and npm 11.21.3)
 - **Git**
 - Optional (for later phases): MongoDB Atlas M0 cluster, Cloudinary account, Brevo account
 
@@ -179,7 +179,7 @@ astrix-2.0/
 
 ## Prerequisites
 
-- **Node.js** 20+ LTS (tested locally with Node v26.15.1 and npm 11.21.3)
+- **Node.js** `>= 22.22.2` (CI uses Node 22 LTS; tested locally on Node v26.15.1 and npm 11.21.3)
 - **Git**
 - Optional (for later phases): MongoDB Atlas M0 cluster, Cloudinary account, Brevo account
 
@@ -233,24 +233,36 @@ See [`backend/.env.example`](./backend/.env.example), [`frontend/.env.example`](
 
 ## Documentation Index
 
-- [AGENTS.md](./AGENTS.md) — Coding standards, rules, security & 3D guidelines
-- [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — System design, data flow & ADRs
-- [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) — MongoDB collections, indexes & M0 sizing
-- [docs/API_DOCUMENTATION.md](./docs/API_DOCUMENTATION.md) — REST conventions, live & planned endpoints
+- [AGENTS.md](./AGENTS.md) — Mandatory coding standards, security & 3D guidelines
+- [CONTRIBUTING.md](./CONTRIBUTING.md) — Branching, commits, PRs, reviews & merge strategy
+- [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) — Team conduct & reporting
+- [docs/PROJECT_OVERVIEW.md](./docs/PROJECT_OVERVIEW.md) — Brand, goals, personas & scope
+- [docs/ONBOARDING.md](./docs/ONBOARDING.md) — New developer setup guide (Windows/macOS/Linux)
+- [docs/TEAM_ROLES.md](./docs/TEAM_ROLES.md) — Three-developer roles & manual GitHub checklist
+- [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — System design, Mermaid diagram, structure notes & ADRs
+- [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) — Planned MongoDB collections, indexes & M0 sizing
+- [docs/API_DOCUMENTATION.md](./docs/API_DOCUMENTATION.md) — REST conventions, live `/api/health` & planned routes
+- [docs/FRONTEND_GUIDE.md](./docs/FRONTEND_GUIDE.md) — React/Vite conventions & testing
+- [docs/BACKEND_GUIDE.md](./docs/BACKEND_GUIDE.md) — Express modular conventions & error handling
+- [docs/DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md) — Visual direction, palette & typography plan
+- [docs/3D_DEVELOPMENT_GUIDE.md](./docs/3D_DEVELOPMENT_GUIDE.md) — Three.js/R3F, Blender GLB, Draco/KTX2 & budgets
 - [docs/SECURITY.md](./docs/SECURITY.md) — Threat model, auth/RBAC, CSRF & upload hardening
-- [docs/EMAIL_SYSTEM.md](./docs/EMAIL_SYSTEM.md) — Brevo integration, job queue & templates
+- [docs/PAYMENT_SYSTEM.md](./docs/PAYMENT_SYSTEM.md) — Planned manual payment & receipt verification flow
+- [docs/EMAIL_SYSTEM.md](./docs/EMAIL_SYSTEM.md) — Planned Brevo integration, job queue & templates
+- [docs/QR_CHECKIN.md](./docs/QR_CHECKIN.md) — Planned QR pass & atomic duplicate-safe check-in
+- [docs/CERTIFICATE_SYSTEM.md](./docs/CERTIFICATE_SYSTEM.md) — Planned PDF certificate generation & verification
 - [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) — Hosting, env vars, backups & monitoring
-- [docs/DEVELOPMENT_ROADMAP.md](./docs/DEVELOPMENT_ROADMAP.md) — Phases 0–9 milestones & gates
+- [docs/DEVELOPMENT_ROADMAP.md](./docs/DEVELOPMENT_ROADMAP.md) — Phases 0–9 milestones & acceptance criteria
 
 ## Implementation Phases
 
-0. **Project Foundation** _(Completed / Current)_
-1. Visual Identity & 3D Scene Plan
-2. 3D Experience & Public Website Shell
-3. Backend Foundation & Authentication
-4. Events & Registration Engine
-5. Manual Payments & Cloudinary Receipt Uploads
-6. Email Automation & Background Queue
-7. Admin Dashboard & Analytics
-8. Testing, Security & Performance Hardening
-9. Production Deployment & Launch
+0. **Repository setup and documentation** _(Current)_
+1. Visual identity and design system
+2. 3D homepage and website experience
+3. Backend and database
+4. Event management and registration
+5. Payment and receipt management
+6. Email automation
+7. Admin dashboard
+8. QR check-in and certificates
+9. Testing, security and deployment

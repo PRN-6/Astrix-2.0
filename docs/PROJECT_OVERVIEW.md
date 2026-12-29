@@ -55,11 +55,12 @@ AJ ASTRIX 2.0 is **not** a static brochure website. It is a unified event manage
 - Private/authenticated receipt storage via Cloudinary with short-lived signed admin URLs.
 - Transactional emails and consented bulk announcements via Brevo + MongoDB-backed job queue.
 - Role-protected admin dashboard with analytics, CSV export, and immutable audit logs.
+- QR check-in passes and duplicate-proof venue scanning _(Planned — Phase 8, see [QR_CHECKIN.md](./QR_CHECKIN.md))_.
+- Digital PDF certificate generation and public non-PII verification _(Planned — Phase 8, see [CERTIFICATE_SYSTEM.md](./CERTIFICATE_SYSTEM.md))_.
 
 ### Out of Scope for v1 (Future Extensions)
 
 - Automated payment gateway checkout & webhooks (Razorpay/Stripe) — schema stays extensible.
-- In-app QR ticket scanning / on-day attendance check-in app.
 - Live judging/leaderboard scoring portal.
 - Multi-edition CMS or white-label multi-college tenancy.
 
@@ -104,6 +105,9 @@ AJ ASTRIX 2.0 is **not** a static brochure website. It is a unified event manage
 | How do I author & optimize 3D scenes?              | [3D_DEVELOPMENT_GUIDE.md](./3D_DEVELOPMENT_GUIDE.md) |
 | What are the visual design tokens & brand rules?   | [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)               |
 | What security controls are mandatory?              | [SECURITY.md](./SECURITY.md)                         |
+| How does manual payment verification work?         | [PAYMENT_SYSTEM.md](./PAYMENT_SYSTEM.md)             |
 | How does Brevo + the email job queue work?         | [EMAIL_SYSTEM.md](./EMAIL_SYSTEM.md)                 |
+| How are QR tickets & check-in designed?            | [QR_CHECKIN.md](./QR_CHECKIN.md)                     |
+| How are PDF certificates & verification designed?  | [CERTIFICATE_SYSTEM.md](./CERTIFICATE_SYSTEM.md)     |
 | How do we deploy & monitor production?             | [DEPLOYMENT.md](./DEPLOYMENT.md)                     |
 | What are the milestones & actionable tasks?        | [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md)   |
