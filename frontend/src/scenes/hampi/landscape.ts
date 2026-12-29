@@ -1,0 +1,103 @@
+import {
+  InstancedMesh,
+  Mesh,
+  PCFShadowMap,
+  PerspectiveCamera,
+  RepeatWrapping,
+  Scene,
+  SRGBColorSpace,
+  TextureLoader,
+  Vector3,
+  WebGLRenderer,
+  type Texture,
+} from 'three';
+import { swifts } from './wildlife';
+import { Masonry } from './Masonry';
+import { valley } from './valley';
+import { bazaar } from './temples';
+import { royal, vittala } from './courts';
+import { river, sunlight } from './light';
+
+import type { viewpoint } from './tour';
+
+export function createLandscape(renderer: WebGLRenderer) {
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(40, 1, 0.25, 550);
+  const small = window.innerWidth < 800;
+  const loader = new TextureLoader();
+  const textures: Record<string, Texture> = {};
+
+  let closed = false;
+  const focus = new Vector3();
+  let water: ReturnType<typeof river> | undefined;
+  let key: ReturnType<typeof sunlight> | undefined;
+  let masonry: Masonry | undefined;
+  let flock: ReturnType<typeof swifts> | undefined;
+
+  function draw(v: ReturnType<typeof viewpoint>, yaw: number, elapsed: number, aerial: boolean) {
+    camera.aspect = renderer.domElement.width / renderer.domElement.height;
+    const x = v.x - v.aimX,
+      z = v.z - v.aimZ;
+    camera.position.set(
+      v.aimX + x * Math.cos(yaw) + z * Math.sin(yaw),
+      v.y + (aerial ? 0 : Math.sin(elapsed * 0.32) * 0.09),
+      v.aimZ + z * Math.cos(yaw) - x * Math.sin(yaw),
+    );
+    focus.set(v.aimX, v.aimY, v.aimZ);
+    camera.lookAt(focus);
+    camera.fov = v.fov;
+    camera.updateProjectionMatrix();
+    flock?.(elapsed);
+    water?.update(renderer, camera, elapsed, aerial || camera.position.z > 15);
+    renderer.render(scene, camera);
+  }
+  async function load() {
+    const keys = [
+      'sky',
+      ...['floor', 'wall', 'cliff', 'stone', 'earth'].flatMap((n) => [n, n + 'Normal']),
+    ];
+    await Promise.all(
+      keys.map(async (name) => {
+        const map = await loader.loadAsync('/textures/hampi/' + name + '.jpg');
+        if (closed) {
+          map.dispose();
+          return;
+        }
+        if (!name.endsWith('Normal')) map.colorSpace = SRGBColorSpace;
+        map.wrapS = map.wrapT = RepeatWrapping;
+        map.anisotropy = 2;
+        textures[name] = map;
+      }),
+    );
+    if (closed) return;
+    masonry = new Masonry(textures);
+    valley(masonry);
+    bazaar(masonry);
+    vittala(masonry);
+    royal(masonry);
+    masonry.assemble(scene);
+    flock = swifts(scene);
+    key = sunlight(scene, textures.sky!, small);
+    water = river(scene, small, textures.cliffNormal!);
+    renderer.shadowMap.needsUpdate = true;
+  }
+  function dispose() {
+    closed = true;
+    scene.traverse((obj) => {
+      if (obj instanceof InstancedMesh) obj.dispose();
+      else if (obj instanceof Mesh) {
+        obj.geometry.dispose();
+        obj.material.dispose();
+      }
+    });
+    key?.shadow.dispose();
+    water?.dispose();
+    masonry?.dispose();
+    Object.values(textures).forEach((t) => t.dispose());
+  }
+  return { draw, load, dispose };
+}

@@ -23,13 +23,15 @@ Practical conventions for working in `frontend/` (React + Vite + TypeScript + Ta
 
 ### Current Routes (Implemented)
 
-| Route         | Page             | Notes                                                                                                                          |
-| ------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `/`           | `OrbitPage`      | Standalone lazy-loaded WebGL 2 Earth flight experience (`src/scenes/earth/`, `src/styles/orbit.css`). Makes zero API requests. |
-| `/foundation` | `FoundationPage` | Phase 0 brand hierarchy & live `/api/health` connectivity status dashboard.                                                    |
-| `*`           | `NotFoundPage`   | Fallback 404 route.                                                                                                            |
+| Route         | Page             | Notes                                                                                                                                |
+| ------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`           | `HampiPage`      | (`journey` prop) Default Earth-to-Hampi 18-second scroll flight (`src/scenes/earth/` + lazy `src/scenes/hampi/`). Zero API requests. |
+| `/hampi`      | `HampiPage`      | Ground-level 4-stop guided Hampi tour (`src/scenes/hampi/`, `src/styles/hampi.css`). Zero API requests.                              |
+| `/earth`      | `OrbitPage`      | Alternate Earth-to-Hampi flight interface with a keyboard-accessible timeline seek slider.                                           |
+| `/foundation` | `FoundationPage` | Phase 0 brand hierarchy & live `/api/health` connectivity status dashboard.                                                          |
+| `*`           | `NotFoundPage`   | Fallback 404 route (links back to `/foundation`).                                                                                    |
 
-`src/App.tsx` checks `canvas.getContext('webgl2')` (WebGL 2 required for the Earth shader) and syncs `prefers-reduced-motion` into `useAppStore`.
+`src/App.tsx` checks `canvas.getContext('webgl2')` (WebGL 2 required for the 3D scenes) and syncs `prefers-reduced-motion` into `useAppStore`.
 
 ---
 

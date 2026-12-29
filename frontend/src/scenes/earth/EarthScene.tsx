@@ -16,13 +16,20 @@ import {
   WebGLRenderer,
 } from 'three';
 import { useAppStore } from '../../stores/appStore';
-import { approach, duration, flight, scrollTime } from './flight';
+import { duration, flight, scrollTime, destination, spinAngle } from './flight';
+import { advance, aerial, entry, endTime } from './journey';
+import type { createLandscape } from '../hampi/landscape';
 import fragmentShader from './planet.frag?raw';
 
 type Frame = (time: number, altitude: number) => void;
 
 function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
-  const renderer = new WebGLRenderer({ canvas, alpha: false, powerPreference: 'high-performance' });
+  const renderer = new WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: false,
+    powerPreference: 'high-performance',
+  });
   renderer.debug.onShaderError = fail;
   const scene = new Scene();
   const camera = new Camera();
@@ -32,6 +39,10 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
   const globe = new Matrix3();
   const rotation = new Matrix4();
   const angles = new Euler();
+  let landscape: ReturnType<typeof createLandscape> | undefined;
+  let preparing = false;
+  let prepared = false;
+  let warm = false;
   let ready = 0;
   let regionalReady = 0;
   let disposed = false;
@@ -40,11 +51,13 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
   let target = 0;
   let previous = 0;
   let elapsed = 0;
+  let spin = 0;
+  let previousWeight = 1;
   let reduced = useAppStore.getState().prefersReducedMotion;
 
   function load(name: string, regional = false) {
     const texture = loader.load(
-      '/textures/orbit/' + name + (compact ? '-small' : '') + (name === 'cover' ? '.png' : '.jpg'),
+      '/textures/orbit/' + name + (compact ? '-small' : '') + '.jpg',
       () => {
         if (disposed) return;
         if (regional) regionalReady++;
@@ -59,8 +72,7 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
     texture.wrapS = RepeatWrapping;
     texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     if (name === 'clouds') texture.wrapT = MirroredRepeatWrapping;
-    if (name === 'clouds' || name === 'lights' || name === 'city' || name === 'cover')
-      texture.format = RedFormat;
+    if (name === 'clouds' || name === 'lights' || name === 'city') texture.format = RedFormat;
     return texture;
   }
   const maps = {
@@ -72,7 +84,9 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
     land: { value: maps.land },
     region: { value: maps.land },
     cityMap: { value: maps.lights },
-    coverMap: { value: maps.lights },
+    targetCity: {
+      value: new Vector2((destination.longitude - 65) / 16, (destination.latitude - 9) / 16),
+    },
     regionalDetail: { value: 0 },
     clouds: { value: maps.clouds },
     lights: { value: maps.lights },
@@ -84,20 +98,21 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
     sunAngle: { value: 0 },
     sunrise: { value: 0 },
     drift: { value: 0 },
+    shimmerTime: { value: 0 },
     progress: { value: 0 },
   };
   // Keep the global textures as a fallback during the second download.
   function loadIndia() {
     const region = load('region', true);
     const city = load('city', true);
-    const cover = load('cover', true);
-    return { region, city, cover };
+    return { region, city };
   }
   let india: ReturnType<typeof loadIndia> | undefined;
   const material = new ShaderMaterial({
     uniforms,
     vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader,
+    transparent: true,
     depthWrite: false,
     depthTest: false,
   });
@@ -109,19 +124,51 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
   function request() {
     if (!disposed && !id && ready === 3 && !document.hidden) id = requestAnimationFrame(draw);
   }
+  async function prepareValley() {
+    preparing = true;
+    const { createLandscape } = await import('../hampi/landscape');
+    if (disposed) return;
+    landscape = createLandscape(renderer);
+    await landscape.load();
+    if (disposed) return;
+    prepared = true;
+    request();
+  }
   function draw(now: number) {
     id = 0;
-    const delta = previous ? Math.min((now - previous) / 1000, 0.08) : 0;
+    // Cap scroll interpolation after slow frames, but keep the idle effects
+    // on visible wall time. The visibility handler resets the clock on resume.
+    const interval = previous ? (now - previous) / 1000 : 0;
+    const delta = Math.min(interval, 0.08);
     previous = now;
-    if (!reduced) elapsed += delta;
-    time = reduced ? target : approach(time, target, delta);
+    if (!reduced) elapsed += interval;
+    if (!preparing && target > 1) {
+      void prepareValley().catch(() => {
+        if (!disposed) fail();
+      });
+    }
+    const goal = prepared ? target : Math.min(target, entry);
+    time = reduced ? goal : advance(time, goal, delta);
+    const aspect = resolution.x / resolution.y;
+    const v = aerial(time, aspect);
+    // Warm the terrain in the same frame as an opaque globe, before blending.
+    if (prepared && (!warm || time > entry)) {
+      landscape?.draw(v, 0, elapsed, true);
+      warm = true;
+    }
+    if (time < duration) drawPlanet(interval);
+    india ??= loadIndia();
+    const orbital = flight(Math.min(time, duration), aspect).altitude;
+    const bridge = Math.min(1, Math.max(0, (time - entry) / (duration - entry)));
+    const height = orbital * Math.pow(v.y / 1000 / orbital, bridge * bridge * (3 - 2 * bridge));
+    onFrame(time, height);
+    if (!reduced) request();
+  }
+  function drawPlanet(delta: number) {
     const f = flight(time, resolution.x / resolution.y);
-    angles.set(
-      -f.latitude,
-      f.longitude - (f.rotationWeight * elapsed * 0.00052) / (1 + elapsed / 220),
-      f.roll,
-      'YXZ',
-    );
+    spin = spinAngle(spin, previousWeight, f.rotationWeight, reduced ? 0 : delta);
+    previousWeight = f.rotationWeight;
+    angles.set(-f.latitude, f.longitude - spin, f.roll, 'YXZ');
     globe.setFromMatrix4(rotation.makeRotationFromEuler(angles));
     uniforms.distanceToEarth.value = f.distance;
     uniforms.radius.value = f.radius;
@@ -130,21 +177,22 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
     uniforms.sunrise.value = f.sunrise;
     uniforms.progress.value = time / duration;
     uniforms.drift.value = elapsed * 0.000012;
-    if (india && regionalReady === 3) {
+    uniforms.shimmerTime.value = reduced ? -1 : elapsed;
+    if (india && regionalReady === 2) {
       uniforms.region.value = india.region;
       uniforms.cityMap.value = india.city;
-      uniforms.coverMap.value = india.cover;
       uniforms.regionalDetail.value = reduced
         ? 1
         : Math.min(1, uniforms.regionalDetail.value + delta * 2);
     }
+    renderer.autoClear = time <= entry;
     renderer.render(scene, camera);
-    india ??= loadIndia();
-    onFrame(time, f.altitude);
-    if (!reduced) request();
+    renderer.autoClear = true;
   }
   function scroll() {
-    target = scrollTime(window.scrollY, document.documentElement.scrollHeight - window.innerHeight);
+    target =
+      (endTime / duration) *
+      scrollTime(window.scrollY, document.documentElement.scrollHeight - window.innerHeight);
     request();
   }
   function resize() {
@@ -152,7 +200,7 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
     const ratio = Math.min(
       window.devicePixelRatio,
       compact ? 1.5 : 2,
-      Math.sqrt(2400000 / (w * h)),
+      Math.sqrt(1850000 / (w * h)),
     );
     renderer.setSize(Math.max(1, w * ratio), Math.max(1, h * ratio), false);
     renderer.getDrawingBufferSize(resolution);
@@ -164,11 +212,12 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
     request();
   }
   const unsubscribe = useAppStore.subscribe((state) => {
+    if (reduced !== state.prefersReducedMotion) previous = 0;
     reduced = state.prefersReducedMotion;
     request();
   });
   resize();
-  time = target;
+  time = Math.min(entry, target);
   window.addEventListener('scroll', scroll, { passive: true });
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', visibility);
@@ -183,6 +232,7 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void) {
     cancelAnimationFrame(id);
     Object.values(maps).forEach((texture) => texture.dispose());
     if (india) Object.values(india).forEach((texture) => texture.dispose());
+    landscape?.dispose();
     geometry.dispose();
     material.dispose();
     renderer.dispose();

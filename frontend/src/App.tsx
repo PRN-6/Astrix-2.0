@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { HampiPage } from './pages/HampiPage';
 import { OrbitPage } from './pages/OrbitPage';
 import { FoundationPage } from './pages/FoundationPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -41,7 +42,9 @@ export function App() {
     <ErrorBoundary>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<OrbitPage />} />
+          <Route path="/" element={<HampiPage journey />} />
+          <Route path="/hampi" element={<HampiPage />} />
+          <Route path="/earth" element={<OrbitPage />} />
           <Route path="/foundation" element={<FoundationPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
