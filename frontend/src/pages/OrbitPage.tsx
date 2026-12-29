@@ -77,7 +77,8 @@ function Controls() {
           <h2 id="about-title">Earth</h2>
           <p>
             Scroll, swipe or use the arrow keys to fly over India and through the clouds to a
-            Yakshagana performance on water. Reverse direction to retrace the flight.
+            Yakshagana performance on water. Keep scrolling through the fire to see Bharatanatyam in
+            Tamil Nadu, or reverse direction to retrace the flight.
           </p>
           <p>
             Night lights and regional imagery from{' '}

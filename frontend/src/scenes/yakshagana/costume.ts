@@ -1,20 +1,7 @@
-import {
-  BufferGeometry,
-  DoubleSide,
-  Float32BufferAttribute,
-  Group,
-  Mesh,
-  ShaderMaterial,
-  ShapeGeometry,
-  Shape,
-  Vector3,
-  type Texture,
-} from 'three';
+import { DoubleSide, ShaderMaterial, type Texture } from 'three';
+import { createRig } from './rig';
+import { makeSkirt } from './skirt';
 
-// Measurements in the supplied 1672 x 941 photograph. Each pair spans one
-// elliptical cross section. The front of the section samples the original
-// fabric, with the pattern continuing around the sides of the volume.
-type Band = [number, number, number, number, number?];
 export function costume(map: Texture, clock: { value: number }) {
   const material = new ShaderMaterial({
     side: DoubleSide,
@@ -22,88 +9,82 @@ export function costume(map: Texture, clock: { value: number }) {
     vertexShader: `
      varying vec2 label;
      varying vec3 n;
+     #ifdef TROUSERS
+       uniform float clock;
+       varying float folds;
+     #endif
      void main(){
        label=uv;
        n=normalMatrix*normal;
-       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+       vec3 p=position;
+       #ifdef TROUSERS
+         float a=atan(p.x,p.z+.00001);
+         float fullness=smoothstep(20.,62.,length(p.xz));
+         float flutter=sin(clock*4.488+3.*a+5.*p.y);
+         float creases=11.*a+3.6*p.y+.7*sin(4.*a+5.*p.y)+.28*flutter;
+         folds=fullness*(sin(creases)+.45*cos(17.*a-4.*p.y)+.23*sin(6.*a+18.*p.y));
+         p.xz*=1.+.062*folds;
+         p.y+=fullness*(.017*folds+.021*flutter);
+       #endif
+       gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
      }`,
     fragmentShader: `
      varying vec2 label;
      varying vec3 n;
      uniform sampler2D portrait;
      uniform float clock;
+     #ifdef TROUSERS
+       varying float folds;
+     #endif
      void main(){
-       vec3 c=texture2D(portrait,label).rgb;
+       vec3 c=texture2D(portrait,label,-.32).rgb;
+       vec3 soft=texture2D(portrait,label,1.25).rgb;
+       c+=.27*(c-soft);
        float edge=pow(1.-abs(normalize(n).z),3.);
        float gold=smoothstep(.45,1.,c.g)*smoothstep(.75,1.,c.r);
        float glint=pow(max(0.,sin(76.*label.y+clock*4.+7.*n.x)),14.);
        c*=vec3(1.06,1.04,1.01)+.022*sin(clock*8.+n.x*3.);
-       c+=vec3(1.,.54,.11)*(.17*edge+.49*gold*glint);
+       #ifdef TROUSERS
+         vec3 N=normalize(n);
+         float diffuse=max(0.,dot(N,normalize(vec3(.36,-.55,.8))));
+         c*=.84+.19*diffuse+.13*folds;
+         c+=vec3(1.,.43,.09)*(.19*edge+.09*gold*glint);
+       #else
+         c+=vec3(1.,.54,.11)*(.17*edge+.49*gold*glint);
+       #endif
        gl_FragColor=vec4(c,1.);
      }`,
   });
-  const root = new Group();
-  const origin = new Vector3(836, 790, 0);
-  function pivot(parent: Group, x: number, y: number, z = 0) {
-    const bone = new Group();
-    const point = new Vector3(x, y, z);
-    bone.position.copy(point).sub(parent.userData.origin ?? origin);
-    bone.position.y *= -1;
-    bone.userData.origin = point;
-    parent.add(bone);
-    return bone;
-  }
-  function body(bone: Group, bands: Band[], depth: number, z = 0, symmetric = false) {
-    const positions: number[] = [],
-      tex: number[] = [],
-      indices: number[] = [];
-    const base: Vector3 = bone.userData.origin;
-    const slices = 32;
-    for (const [j, [x, y, r, b, d]] of bands.entries()) {
-      for (let i = 0; i <= slices; i++) {
-        const angle = (i * 2 * Math.PI) / slices;
-        const a = 0.5 + 0.5 * Math.sin(angle);
-        const radius = d ?? Math.hypot(r - x, b - y) * depth * 0.5;
-        positions.push(
-          x + (r - x) * a - base.x,
-          base.y - y - (b - y) * a,
-          z - base.z + radius * Math.cos(angle),
-        );
-        const s = symmetric ? Math.min(a, 1 - a) : a;
-        tex.push((x + (r - x) * s) / 1672, 1 - (y + (b - y) * s) / 941);
-        if (j && i) {
-          const k = j * (slices + 1) + i;
-          indices.push(k - slices - 2, k - 1, k, k, k - slices - 1, k - slices - 2);
-        }
-      }
-    }
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-    geometry.setAttribute('uv', new Float32BufferAttribute(tex, 2));
-    geometry.setIndex(indices);
-    geometry.computeVertexNormals();
-    bone.add(new Mesh(geometry, material));
-  }
-  function hand(bone: Group, points: number[]) {
-    const path = new Shape();
-    const base: Vector3 = bone.userData.origin;
-    for (let j = 0; j < points.length; j += 2) {
-      const x = points[j]! - base.x,
-        y = base.y - points[j + 1]!;
-      if (!j) path.moveTo(x, y);
-      else path.lineTo(x, y);
-    }
-    const geo = new ShapeGeometry(path);
-    const p = geo.getAttribute('position');
-    const uv = geo.getAttribute('uv');
-    for (let i = 0; i < p.count; i++) {
-      uv.setXY(i, (base.x + p.getX(i)) / 1672, 1 - (base.y - p.getY(i)) / 941);
-      p.setZ(i, Math.sin(p.getX(i) * 0.04) * 4);
-    }
-    geo.computeVertexNormals();
-    bone.add(new Mesh(geo, material));
-  }
-
+  const { root, pivot, body, hand } = createRig(material, 1672, 941, 836, 790);
+  const reverse = new ShaderMaterial({
+    uniforms: material.uniforms,
+    side: DoubleSide,
+    vertexShader: material.vertexShader,
+    fragmentShader: `
+      varying vec2 label;
+      varying vec3 n;
+      uniform sampler2D portrait;
+      void main(){
+        vec2 px=vec2(label.x*1672.,(1.-label.y)*941.);
+        vec2 q=px-vec2(811.,235.);
+        float r=length(q),a=atan(q.x,q.y);
+        vec3 trim=texture2D(portrait,vec2(.471+.019*sin(a*3.),.39+.068*sin(r*.04))).rgb;
+        vec3 gold=vec3(.94,.48,.092);
+        float ribs=pow(abs(cos(16.*a)),16.);
+        float band=1.-smoothstep(1.,3.,abs(mod(r,32.)-16.));
+        vec3 cloth=trim*.64+gold*(.67*ribs+.42*band);
+        vec3 hair=vec3(.062,.022,.012)*(.85+.38*sin(px.x*1.7+sin(px.y*.15)));
+        float centre=length(q*vec2(1.,.92));
+        vec3 medallion=gold*(.75+.21*sin(centre*.7))*(.48+.52*pow(abs(sin(a*8.)),3.));
+        float rim=1.-smoothstep(1.,3.,abs(centre-42.));
+        hair+=rim*gold*.84+medallion*(1.-smoothstep(25.,31.,centre));
+        vec3 crown=mix(hair,cloth,smoothstep(56.,62.,r));
+        float sash=abs(abs(px.x-837.)-.43*abs(px.y-362.));
+        vec3 tunic=mix(trim*.76,gold,1.-smoothstep(1.,3.,abs(sash-8.)));
+        vec3 color=px.y<302.?crown:tunic;
+        gl_FragColor=vec4(color+vec3(.21,.088,.011)*pow(1.-abs(normalize(n).z),2.),1.);
+      }`,
+  });
   const waist = pivot(root, 845, 458);
   const chest = pivot(waist, 845, 450);
   body(
@@ -119,6 +100,8 @@ export function costume(map: Texture, clock: { value: number }) {
       [839, 479, 866, 465],
     ],
     0.78,
+    0,
+    reverse,
   );
   const head = pivot(chest, 825, 309, 5);
   // Hair and headdress sit behind the painted face.
@@ -137,6 +120,7 @@ export function costume(map: Texture, clock: { value: number }) {
     ],
     0.36,
     -22,
+    reverse,
   );
   body(
     head,
@@ -149,6 +133,7 @@ export function costume(map: Texture, clock: { value: number }) {
     ],
     0.84,
     -28,
+    reverse,
   );
   body(
     head,
@@ -163,6 +148,7 @@ export function costume(map: Texture, clock: { value: number }) {
     ],
     0.85,
     12,
+    reverse,
   );
   const left = pivot(chest, 777, 348, -6);
   body(
@@ -236,23 +222,8 @@ export function costume(map: Texture, clock: { value: number }) {
   );
 
   const skirt = pivot(waist, 842, 472);
-  body(
-    skirt,
-    [
-      [794, 463, 885, 447],
-      [781, 494, 899, 482],
-      [754, 520, 922, 520],
-      [725, 554, 951, 554],
-      [695, 597, 981, 597],
-      [709, 623, 967, 623],
-      [719, 638, 957, 638],
-      [760, 655, 916, 655],
-      [806, 659, 870, 659],
-    ],
-    0.87,
-    24,
-    true,
-  );
+  const { mesh, cloth } = makeSkirt(map, clock);
+  skirt.add(mesh);
   body(
     waist,
     [
@@ -264,5 +235,19 @@ export function costume(map: Texture, clock: { value: number }) {
     1.18,
     19,
   );
-  return { root, waist, chest, head, left, right, elbowL, elbowR, wristL, wristR, skirt, material };
+  return {
+    root,
+    cloth,
+    waist,
+    chest,
+    head,
+    left,
+    right,
+    elbowL,
+    elbowR,
+    wristL,
+    wristR,
+    skirt,
+    material,
+  };
 }

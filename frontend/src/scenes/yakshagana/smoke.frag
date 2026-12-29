@@ -1,4 +1,4 @@
-uniform float clock;
+uniform float clock, blaze, revealProgress;
 uniform sampler2D portrait;
 varying vec3 pos;
 void main(){
@@ -16,6 +16,8 @@ void main(){
   vec3 c=vec3(.021,.011,.009)+cloud*(.18+.85*haze);
   c+=light*(.32+1.02*haze)*glow;
   c+=light*pow(haze,4.)*.41*exp(-abs(uv.y));
+  c*=1.-.37*revealProgress;
+  c+=light*blaze*exp(-length(uv-vec2(0.,.42))*1.75)*(.44+.65*haze);
   float overhead=smoothstep(610.,1470.,abs(cameraPosition.y));
   gl_FragColor=vec4(mix(c,vec3(.032,.012,.006),overhead),1.);
 }

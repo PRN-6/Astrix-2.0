@@ -60,12 +60,31 @@ export function createCloudBank(compact: boolean) {
 
   let lastDepth = -Infinity;
   let lastUpdate = -Infinity;
+  let pressure = 0;
+  let scale = 1;
   return {
     texture: target.texture,
-    render(renderer: WebGLRenderer, path: ReturnType<typeof cloudPath>, elapsed: number) {
+    render(
+      renderer: WebGLRenderer,
+      path: ReturnType<typeof cloudPath>,
+      elapsed: number,
+      delta: number,
+    ) {
       const { width, height } = renderer.domElement;
-      // Integrate soft scattering at a lower resolution than the landscape.
-      const ratio = Math.min(0.68, Math.sqrt((compact ? 190000 : 390000) / (width * height)));
+      // Only reduce the volume after sustained slow frames during a dive.
+      // The full-resolution strands, globe, stage and text stay untouched.
+      if (path.depth !== lastDepth && elapsed - lastUpdate < 0.1 && delta > 0) {
+        pressure = Math.max(0, pressure + (delta > 0.022 ? 1 : -0.5));
+        if (pressure >= 8) {
+          scale = Math.max(0.58, scale * 0.78);
+          pressure = 0;
+        }
+      } else if (elapsed - lastUpdate > 0.5 || !delta) {
+        scale = 1;
+        pressure = 0;
+      }
+      const ratio =
+        scale * Math.min(0.68, Math.sqrt((compact ? 190000 : 390000) / (width * height)));
       const w = Math.max(1, Math.round(width * ratio)),
         h = Math.max(1, Math.round(height * ratio));
       // During a pause, only slow wind changes the volume. Always update

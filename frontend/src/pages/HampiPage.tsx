@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { LoadingScreen } from '../components/LoadingScreen';
 import { useAppStore } from '../stores/appStore';
 import { stops } from '../scenes/hampi/tour';
-import { chapters, chapterAt, endTime } from '../scenes/earth/journey';
+import { chapters, chapterAt, endTime, firstStage } from '../scenes/earth/journey';
 import '../styles/hampi.css';
 const Flight = lazy(() => import('../scenes/earth/EarthScene'));
 const Landscape = lazy(() => import('../scenes/hampi/HampiScene'));
@@ -129,6 +129,72 @@ function TatvaLotus() {
   );
 }
 
+function AstraEmblem() {
+  return (
+    <svg className="astra-emblem" viewBox="0 0 140 120" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient
+          id="astraGold"
+          x1="70"
+          y1="6"
+          x2="70"
+          y2="112"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#fff4cb" />
+          <stop offset="46%" stopColor="#f0b652" />
+          <stop offset="100%" stopColor="#a35814" />
+        </linearGradient>
+        <linearGradient
+          id="astraShade"
+          x1="30"
+          y1="20"
+          x2="116"
+          y2="110"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#e8a641" />
+          <stop offset="55%" stopColor="#b5661b" />
+          <stop offset="100%" stopColor="#6e3608" />
+        </linearGradient>
+        <linearGradient
+          id="astraHighlight"
+          x1="70"
+          y1="6"
+          x2="70"
+          y2="108"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#fff9e3" />
+          <stop offset="100%" stopColor="#d98d30" />
+        </linearGradient>
+      </defs>
+      {/* Left upper chevron blade — sunlit outer face & shaded inner bevel */}
+      <path d="M70 6L22 86L31 80L70 17Z" fill="url(#astraGold)" />
+      <path d="M70 17L31 80L40 75L70 28Z" fill="url(#astraShade)" />
+      {/* Right main leg — sunlit outer ridge & shaded inner bevel */}
+      <path d="M70 6L118 106L108 102L70 19Z" fill="url(#astraGold)" />
+      <path d="M70 19L108 102L97 96L70 32Z" fill="url(#astraShade)" />
+      {/* Lower-right returning blade */}
+      <path d="M113 98L81 64L78 68L108 101Z" fill="url(#astraGold)" />
+      <path d="M118 106L108 101L78 68L75 72Z" fill="url(#astraShade)" />
+      {/* Lower-left sweeping bar crossing inward */}
+      <path d="M16 111L68 56L68 63L28 104Z" fill="url(#astraGold)" />
+      <path d="M16 111L28 104L68 63L68 72Z" fill="url(#astraShade)" />
+      {/* Central vertical spear notch */}
+      <path d="M69 39L71.5 55L69 59L66.5 55Z" fill="url(#astraHighlight)" />
+      {/* Crisp bevel rim highlights */}
+      <path
+        d="M70 6L22 86M70 6L118 106M16 111L68 56"
+        stroke="url(#astraHighlight)"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 function Arrow({ back = false }: { back?: boolean }) {
   return (
     <svg
@@ -148,7 +214,7 @@ function Arrow({ back = false }: { back?: boolean }) {
 
 export function HampiPage({ journey = false }: { journey?: boolean }) {
   useEffect(() => {
-    document.title = journey ? 'Yakshagana — Yugantar' : 'Hampi — Yugantar';
+    document.title = journey ? 'Yakshagana & Bharatanatyam — Yugantar' : 'Hampi — Yugantar';
   }, [journey]);
   const locations = journey ? chapters : stops;
   const lastStop = locations.length - 1;
@@ -224,7 +290,13 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
       onFrame(chapterAt(time));
       if (readout.current) {
         const text =
-          time < 8 ? (time < 3.65 ? 'From orbit' : 'Coastal Karnataka') : 'Mangaluru, India';
+          time < 8
+            ? time < 3.65
+              ? 'From orbit'
+              : 'Coastal Karnataka'
+            : chapterAt(time) === 3
+              ? 'Tamil Nadu, India'
+              : 'Mangaluru, India';
         if (readout.current.textContent !== text) readout.current.textContent = text;
       }
       if (altValue.current && altUnit.current) {
@@ -241,16 +313,24 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
       if (altRuler.current) {
         const progress = Math.max(0, Math.min(1, time / endTime));
         altRuler.current.style.setProperty('--alt-progress', String(progress));
-        if (time > 0.05) {
+        const readoutOpacity = Math.min(1, Math.max(0, (16.4 - time) * 2, (time - 20.45) / 0.55));
+        altRuler.current.style.setProperty('--alt-opacity', String(readoutOpacity));
+        if (time > 0.05 && km > 0.0015 && !atEnd) {
           altRuler.current.setAttribute('data-visible', 'true');
         } else {
           altRuler.current.removeAttribute('data-visible');
         }
       }
       if (stage.current) {
-        const fade = time < 8 ? (6.95 - time) / 0.75 : (time - 11.95) / 1.3;
+        const fade =
+          time < 8
+            ? (6.95 - time) / 0.75
+            : time > firstStage
+              ? Math.max(1 - (time - firstStage) / 0.92, (time - 19.8) / 1.05)
+              : (time - 11.95) / 1.3;
         const opacity = Math.max(0, Math.min(1, fade));
         stage.current.style.setProperty('--caption', String(opacity));
+        stage.current.toggleAttribute('data-caption-hidden', opacity === 0);
       }
     },
     [onFrame],
@@ -312,7 +392,7 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       if (maxScroll <= 0 || active) return;
       startY = window.scrollY;
-      endY = maxScroll;
+      endY = (maxScroll * firstStage) / endTime;
       startTime = performance.now();
       active = true;
       rafId = requestAnimationFrame(tick);
@@ -383,7 +463,7 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
 
     const onResize = () => {
       if (!active) return;
-      endY = document.documentElement.scrollHeight - window.innerHeight;
+      endY = ((document.documentElement.scrollHeight - window.innerHeight) * firstStage) / endTime;
     };
 
     window.addEventListener('wheel', onWheel, { passive: false });
@@ -424,6 +504,7 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
       <div
         className="hampi-stage"
         data-aerial={journey && index >= 2 && !fallback ? '' : undefined}
+        data-bharatanatyam={journey && index === 3 && !fallback ? '' : undefined}
         ref={stage}
       >
         {webgl && !failed && (
@@ -462,7 +543,7 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
             </svg>
           </button>
         </header>
-        {!(journey && index === 1 && !fallback) && (
+        {!(journey && (index === 1 || index === 3) && !fallback) && (
           <div className="hampi-caption" key={index} aria-live="polite">
             {!(journey && (index === 0 || index === 2)) && (
               <p>
@@ -516,7 +597,7 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
             </div>
           </aside>
         )}
-        {journey && index === 2 && !fallback && (
+        {journey && (index === 2 || index === 3) && !fallback && (
           <nav className="stage-quick-nav" aria-label="Quick links">
             {QUICK_NAV_ITEMS.map((item) => (
               <button key={item.label} type="button" className="stage-quick-row" onClick={openMenu}>
@@ -525,6 +606,13 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
               </button>
             ))}
           </nav>
+        )}
+        {journey && index === 3 && !fallback && (
+          <div className="astra-lockup" aria-label="ASTRA — Dream, Compete, Conquer">
+            <AstraEmblem />
+            <span className="astra-wordmark">ASTRA</span>
+            <span className="astra-tagline">DREAM • COMPETE • CONQUER</span>
+          </div>
         )}
         <footer className="hampi-bottom">
           <span ref={readout}>{journey ? 'From orbit' : '15° 20′ N   76° 28′ E'}</span>

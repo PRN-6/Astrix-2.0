@@ -9,16 +9,16 @@ describe('frontend Phase 0 foundation', () => {
     vi.restoreAllMocks();
   });
 
-  it('connects Earth, India and Yakshagana without a page change in the accessible view', () => {
+  it('connects Earth, India and both dance stages without a page change in the accessible view', () => {
     render(<App />);
     expect(screen.getByRole('heading', { name: 'AJ-ASTRIX 2027' })).toBeVisible();
-    for (const name of ['India', 'TATVA']) {
+    for (const name of ['India', 'TATVA', 'Bharatanatyam']) {
       fireEvent.keyDown(window, { key: 'ArrowRight' });
       expect(screen.getByRole('heading', { name })).toBeVisible();
       expect(window.location.pathname).toBe('/');
     }
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
-    expect(screen.getByRole('heading', { name: 'India' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'TATVA' })).toBeVisible();
   });
 
   it('offers both views of the same gateway without WebGL and cycles with the controls', () => {

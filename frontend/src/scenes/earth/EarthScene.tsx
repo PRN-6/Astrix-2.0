@@ -17,7 +17,7 @@ import {
 } from 'three';
 import { useAppStore } from '../../stores/appStore';
 import { duration, flight, scrollTime, destination, spinAngle } from './flight';
-import { advance, aerial, entry, endTime } from './journey';
+import { followPath, aerial, entry, endTime, firstStage } from './journey';
 import type { createStage } from '../yakshagana/stage';
 import { createCloudBank } from './cloudBank';
 import { cloudPath } from './cloudPath';
@@ -46,12 +46,15 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void, onPr
   let stage: Awaited<ReturnType<typeof createStage>> | undefined;
   let preparing = false;
   let prepared = false;
+  let secondStarted = false;
+  let secondReady = false;
   let warm = false;
   let ready = 0;
   let regionalReady = 0;
   let disposed = false;
   let id = 0;
   let time = 0;
+  const follow = followPath();
   let target = 0;
   let previous = 0;
   let elapsed = 0;
@@ -145,24 +148,37 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void, onPr
       stage.dispose();
       return;
     }
+    await stage.warmup();
+    if (disposed) return;
     prepared = true;
     request();
   }
   function draw(now: number) {
     id = 0;
-    // Cap scroll interpolation after slow frames, but keep the idle effects
-    // on visible wall time. The visibility handler resets the clock on resume.
+    // Avoid a skipped dance step after a main-thread stall or tab switch.
     const interval = previous ? (now - previous) / 1000 : 0;
-    const delta = Math.min(interval, 0.08);
+    const delta = Math.min(interval, 0.05);
     previous = now;
-    if (!reduced) elapsed += interval;
+    if (!reduced) elapsed += delta;
     if (!preparing && target > 1) {
       void prepareStage().catch(() => {
         if (!disposed) fail();
       });
     }
-    const goal = prepared ? target : Math.min(target, entry);
-    time = reduced ? goal : advance(time, goal, delta);
+    if (prepared && stage && !secondStarted && target > duration) {
+      secondStarted = true;
+      void stage
+        .prepareBharatanatyam()
+        .then(() => {
+          secondReady = true;
+          request();
+        })
+        .catch(() => {
+          if (!disposed) fail();
+        });
+    }
+    const goal = Math.min(target, !prepared ? entry : secondReady ? endTime : firstStage);
+    time = follow(goal, delta, reduced);
     const aspect = resolution.x / resolution.y;
     const v = aerial(time, aspect);
     // Warm the stage in the same frame as an opaque globe, before blending.
@@ -170,13 +186,15 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void, onPr
       stage?.draw(v, elapsed);
       warm = true;
     }
-    if (time < duration) drawPlanet(interval);
+    if (time < duration) drawPlanet(delta);
     india ??= loadIndia();
     const orb = flight(Math.min(time, duration), aspect);
     const orbital = orb.altitude;
     const bridge = Math.min(1, Math.max(0, (time - entry) / (duration - entry)));
     const height = orbital * Math.pow(v.y / 300000 / orbital, bridge * bridge * (3 - 2 * bridge));
-    onFrame(time, height, (orb.latitude * 180) / Math.PI, (orb.longitude * 180) / Math.PI);
+    const lat = (orb.latitude * 180) / Math.PI,
+      lon = (orb.longitude * 180) / Math.PI;
+    onFrame(time, height, lat + (11.4 - lat) * v.reveal, lon + (79.69 - lon) * v.reveal);
     if (!reduced) request();
   }
   function drawPlanet(delta: number) {
@@ -204,7 +222,7 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void, onPr
     uniforms.mist.value = path.mist;
     uniforms.cloudDepth.value = path.depth;
     uniforms.cloudCoverage.value = path.coverage;
-    if (path.coverage > 0) bank.render(renderer, path, elapsed);
+    if (path.coverage > 0) bank.render(renderer, path, elapsed, delta);
     renderer.autoClear = time <= entry;
     renderer.render(scene, camera);
     renderer.autoClear = true;
@@ -237,7 +255,7 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void, onPr
     request();
   });
   resize();
-  time = Math.min(entry, target);
+  time = follow(Math.min(entry, target), 0, true);
   window.addEventListener('scroll', scroll, { passive: true });
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', visibility);

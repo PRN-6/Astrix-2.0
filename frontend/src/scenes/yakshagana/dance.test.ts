@@ -2,8 +2,39 @@ import { describe, expect, it } from 'vitest';
 import { Texture, Vector3 } from 'three';
 import { costume } from './costume';
 import { choreography, rhythm, stepTime } from './dance';
+import { ornaments } from './ornaments';
 
 describe('Yakshagana footwork', () => {
+  it('lifts the panel on the moving side and settles the hem on a continuous loop', () => {
+    const rig = costume(new Texture(), { value: 0 });
+    const animate = choreography(rig);
+    animate(0);
+    const start = rig.cloth.clone();
+    expect(start.x).toBe(0);
+    expect(start.y).toBe(1);
+    animate(stepTime);
+    expect(rig.cloth.x).toBe(1);
+    expect(rig.cloth.y).toBe(0);
+    animate((0.63 - 0.32) * stepTime);
+    expect(rig.cloth.x + rig.cloth.y).toBeCloseTo(0);
+    expect(Math.abs(rig.cloth.w)).toBeGreaterThan(0.01);
+    animate(2 * stepTime);
+    expect(rig.cloth.clone().sub(start).length()).toBeLessThan(0.0001);
+  });
+  it('attaches the trim to the animated joints in shared batches', () => {
+    const clock = { value: 0 };
+    const rig = costume(new Texture(), clock);
+    const animate = choreography(rig);
+    ornaments(rig, clock);
+    const batches = rig.root.getObjectsByProperty('isInstancedMesh', true);
+    expect(batches).toHaveLength(6);
+    expect(batches.filter((batch) => batch.parent?.name === 'ankle')).toHaveLength(2);
+    const cuff = batches.find((batch) => batch.parent === rig.wristR)!;
+    animate(0);
+    const start = cuff.getWorldPosition(new Vector3());
+    animate(stepTime);
+    expect(start.distanceTo(cuff.getWorldPosition(new Vector3()))).toBeGreaterThan(70);
+  });
   it('alternates lifted knees, stamps and lighter taps on the water', () => {
     for (const index of [0, 1]) {
       const pose = (phase: number) => rhythm(stepTime * (index + phase - 0.32));
@@ -24,6 +55,9 @@ describe('Yakshagana footwork', () => {
       max = start.y;
     for (let i = 1; i <= 280; i++) {
       animate((2 * stepTime * i) / 280);
+      for (const joint of [rig.root, rig.waist, rig.chest, rig.head, rig.skirt]) {
+        expect(joint.rotation.y).toBe(0);
+      }
       rig.wristL.getWorldPosition(hand);
       min = Math.min(min, hand.y);
       max = Math.max(max, hand.y);

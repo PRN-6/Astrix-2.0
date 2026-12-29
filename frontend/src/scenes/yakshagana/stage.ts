@@ -5,6 +5,7 @@ import {
   DataTexture,
   DoubleSide,
   Float32BufferAttribute,
+  InstancedMesh,
   LinearFilter,
   LinearMipmapLinearFilter,
   Matrix4,
@@ -22,7 +23,11 @@ import {
 } from 'three';
 import { costume } from './costume';
 import { choreography, stepTime } from './dance';
+import { ornaments } from './ornaments';
 import type { aerial } from '../earth/journey';
+import type { dancer } from '../bharatanatyam/dancer';
+import { ignite } from '../bharatanatyam/ignition';
+import reveal from '../bharatanatyam/reveal.frag?raw';
 import flame from './flame.frag?raw';
 import pool from './pool.frag?raw';
 import smoke from './smoke.frag?raw';
@@ -56,20 +61,20 @@ function turbulence() {
   return field;
 }
 
-function sparks(clock: { value: number }) {
+function sparks(clock: { value: number }, blaze: { value: number }) {
   const geometry = new BufferGeometry();
   const seeds = Array.from(
-    { length: 1300 * 3 },
+    { length: 1750 * 3 },
     (_, i) => ((i * 381.717 + 4.281) * Math.sin(i * 872.135) + 500000) % 1,
   );
   geometry.setAttribute('position', new Float32BufferAttribute(seeds, 3));
   const material = new ShaderMaterial({
-    uniforms: { clock, stepTime: { value: stepTime } },
+    uniforms: { clock, blaze, stepTime: { value: stepTime } },
     transparent: true,
     blending: AdditiveBlending,
     depthWrite: false,
     vertexShader: `
-     uniform float clock,stepTime;
+     uniform float clock,stepTime,blaze;
      varying float heat;
      void main(){
        float a=6.283185*position.x;
@@ -77,7 +82,7 @@ function sparks(clock: { value: number }) {
        vec3 p=vec3(sin(a),0.,cos(a))*(989.+61.*position.z+75.*t*sin(t*6.+a));
        p.y=t*t*(180.+720.*position.z);
        p.x+=t*65.*sin(t*10.+a*5.);
-       heat=(1.-t)*(.65+.35*sin(a*113.+clock*7.));
+       heat=(1.-t)*(.76+.24*sin(a*113.+clock*7.));
        float size=2.+position.z*5.;
        // Each stamp throws a short fan of droplets along ballistic paths.
        if(position.z<.4){
@@ -89,8 +94,19 @@ function sparks(clock: { value: number }) {
           float h=age*(vel-670.*age);
           p=vec3(60.*side,max(0.,h),0.)
             +vec3(cos(a),0.,sin(a))*(20.+age*(110.+190.*fract(position.z*829.)));
-          heat=step(0.,h)*(.47+.53*position.y);
-          size=1.85+position.y*3.;
+          heat=smoothstep(0.,2.,h)*(.65+.58*position.y);
+          size=2.25+position.y*3.4;
+       }
+       if(position.z>.67 && blaze>0.){
+          float life=fract(position.y+clock*(.35+.29*position.x));
+          float r=46.+life*(78.+155.*position.z);
+          float angle=a+2.*life+clock*.61;
+          vec3 spray=vec3(r*sin(angle)+30.*sin(life*9.+a),life*(380.+620.*position.x),r*cos(angle));
+          float scatter=smoothstep(0.,.27,blaze);
+          p=mix(p,spray,scatter);
+          float flick=.74+.26*sin(12.*clock+89.*position.x);
+          heat=mix(heat,(1.-life)*flick*3.5*blaze,scatter);
+          size=mix(size,(3.+4.*position.y)*flick,scatter);
        }
        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
        gl_PointSize=size*4700./gl_Position.w;
@@ -99,7 +115,8 @@ function sparks(clock: { value: number }) {
      varying float heat;
      void main(){
        vec2 uv=(gl_PointCoord-.5)*vec2(3.5,2.);
-       gl_FragColor=vec4(vec3(1.,.43,.095),heat*exp(-dot(uv,uv)*3.));
+       float d=dot(uv,uv);
+       gl_FragColor=vec4(vec3(1.,.36,.045)+vec3(0.,.37,.29)*exp(-d*7.),heat*(exp(-d*3.)+.12*exp(-d*.9)));
      }`,
   });
   const cloud = new Points(geometry, material);
@@ -109,21 +126,40 @@ function sparks(clock: { value: number }) {
 
 export async function createStage(renderer: WebGLRenderer, compact: boolean) {
   const photo = await new TextureLoader().loadAsync('/images/yakshagana.png');
+  photo.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   const scene = new Scene();
   const camera = new PerspectiveCamera(18, 1, 20, 23000);
   const mirror = new PerspectiveCamera();
   const target = new WebGLRenderTarget(compact ? 512 : 1024, compact ? 384 : 640);
   const field = turbulence();
   const clock = { value: 0 };
+  const blaze = { value: 0 };
+  const revealProgress = { value: 0 };
+  let next: ReturnType<typeof dancer> | undefined;
+  let nextPhoto: typeof photo | undefined;
+  let disposed = false;
   const rig = costume(photo, clock);
   const dance = choreography(rig);
-  scene.add(rig.root, sparks(clock));
-  const uniforms = { field: { value: field }, portrait: { value: photo }, clock };
+  ornaments(rig, clock);
+  ignite(rig.root, blaze, field, clock);
+  scene.add(rig.root, sparks(clock, blaze));
+  const uniforms = {
+    field: { value: field },
+    portrait: { value: photo },
+    clock,
+    blaze,
+    revealProgress,
+  };
   const backdrop = new Mesh(
     new PlaneGeometry(34000, 18000),
     new ShaderMaterial({
       uniforms,
-      vertexShader,
+      vertexShader: `
+       varying vec3 pos;
+       void main(){
+         pos=position;
+         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+       }`,
       fragmentShader: noise + smoke,
     }),
   );
@@ -143,6 +179,19 @@ export async function createStage(renderer: WebGLRenderer, compact: boolean) {
     }),
   );
   fire.position.y = 149;
+  const curtain = new Mesh(
+    new PlaneGeometry(920, 1100),
+    new ShaderMaterial({
+      uniforms,
+      vertexShader,
+      fragmentShader: noise + reveal,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  curtain.position.set(0, 550, 235);
+  curtain.renderOrder = 2;
+  scene.add(curtain);
   const matrix = new Matrix4();
   const water = new Mesh(
     new PlaneGeometry(20000, 20000),
@@ -152,6 +201,7 @@ export async function createStage(renderer: WebGLRenderer, compact: boolean) {
         field: { value: field },
         reflection: { value: target.texture },
         mirror: { value: matrix },
+        blaze,
         stepTime: { value: stepTime },
       },
       transparent: true,
@@ -164,17 +214,47 @@ export async function createStage(renderer: WebGLRenderer, compact: boolean) {
   scene.add(fire, water);
 
   return {
+    async prepareBharatanatyam() {
+      const { dancer } = await import('../bharatanatyam/dancer');
+      if (disposed) return;
+      const texture = await new TextureLoader().loadAsync('/images/bharatanatyam.png');
+      if (disposed) {
+        texture.dispose();
+        return;
+      }
+      nextPhoto = texture;
+      texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      next = dancer(texture, clock);
+      ignite(next.root, blaze, field, clock);
+      scene.add(next.root);
+      renderer.initTexture(texture);
+      await renderer.compileAsync(next.root, camera);
+    },
+    warmup() {
+      renderer.initTexture(photo);
+      renderer.initTexture(field);
+      return renderer.compileAsync(scene, camera);
+    },
     draw(view: ReturnType<typeof aerial>, time: number) {
       clock.value = time;
-      dance(time);
+      const { aimX, aimY } = view;
+      blaze.value = view.blaze;
+      revealProgress.value = view.reveal;
+      curtain.visible = view.blaze > 0;
+      rig.root.visible = !view.bharatanatyam;
+      if (rig.root.visible) dance(time);
+      if (next) {
+        next.root.visible = view.bharatanatyam;
+        if (next.root.visible) next.pose(time);
+      }
       camera.position.set(view.x, view.y, view.z);
-      camera.lookAt(0, view.aimY, 0);
+      camera.lookAt(aimX, aimY, 0);
       camera.aspect = view.aspect;
       camera.fov = view.fov;
       camera.updateProjectionMatrix();
       mirror.copy(camera);
       mirror.position.y *= -1;
-      mirror.lookAt(0, -view.aimY, 0);
+      mirror.lookAt(aimX, -aimY, 0);
       water.visible = false;
       renderer.setRenderTarget(target);
       renderer.render(scene, mirror);
@@ -184,13 +264,20 @@ export async function createStage(renderer: WebGLRenderer, compact: boolean) {
       renderer.render(scene, camera);
     },
     dispose() {
+      disposed = true;
+      next?.mesh.skeleton.dispose();
+      nextPhoto?.dispose();
       const materials = new Set<ShaderMaterial>();
+      const geometries = new Set<BufferGeometry>();
       scene.traverse((node) => {
+        if (node instanceof InstancedMesh) node.dispose();
         if (node instanceof Mesh || node instanceof Points) {
-          node.geometry.dispose();
+          geometries.add(node.geometry);
           if (node.material instanceof ShaderMaterial) materials.add(node.material);
+          if (Array.isArray(node.material)) node.material.forEach((m) => materials.add(m));
         }
       });
+      geometries.forEach((geometry) => geometry.dispose());
       materials.forEach((material) => material.dispose());
       photo.dispose();
       field.dispose();

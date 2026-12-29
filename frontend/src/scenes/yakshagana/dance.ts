@@ -4,18 +4,34 @@ import {
   Group,
   Mesh,
   Vector3,
-  type ShaderMaterial,
+  ShaderMaterial,
 } from 'three';
 import type { costume } from './costume';
 
 // Cross sections down the leg. Width, depth and the source swatch on the
 // embroidered trousers, ankle bells and foot are independent of bone length.
 type Section = [number, number, number, number, number, number];
+// Round each bend in the cloth while keeping the embroidery attached
+// to the same cross sections. Hold the first and last rings at the seams.
+function soften(rows: Section[]) {
+  const rounded: Section[] = [rows[0]!];
+  for (let i = 1; i < rows.length; i++) {
+    const a = rows[i - 1]!,
+      b = rows[i]!;
+    for (const t of [0.25, 0.75]) {
+      const mix = (j: number) => a[j]! * (1 - t) + b[j]! * t;
+      rounded.push([mix(0), mix(1), mix(2), mix(3), mix(4), mix(5)]);
+    }
+  }
+  rounded.push(rows[rows.length - 1]!);
+  return rounded;
+}
 function garment(parent: Group, material: ShaderMaterial, rows: Section[]) {
   const p: number[] = [],
     uv: number[] = [],
     idx: number[] = [];
-  const segments = 28;
+  if (material.defines.TROUSERS) rows = soften(soften(rows));
+  const segments = material.defines.TROUSERS ? 96 : 36;
   for (const [row, [t, rx, rz, l, r, y]] of rows.entries()) {
     for (let j = 0; j <= segments; j++) {
       const a = (2 * Math.PI * j) / segments;
@@ -38,8 +54,8 @@ function garment(parent: Group, material: ShaderMaterial, rows: Section[]) {
   return m;
 }
 const down = new Vector3(0, -1, 0);
-function leg(parent: Group, material: ShaderMaterial, side: number) {
-  const thigh = garment(parent, material, [
+function leg(parent: Group, material: ShaderMaterial, trousers: ShaderMaterial, side: number) {
+  const thigh = garment(parent, trousers, [
     [-0.18, 0, 0, 927, 952, 451],
     [0.04, 61, 60, 920, 989, 449],
     [0.49, 73, 71, 904, 990, 458],
@@ -49,7 +65,7 @@ function leg(parent: Group, material: ShaderMaterial, side: number) {
     [1.23, 44, 45, 932, 994, 503],
     [1.32, 0, 0, 966, 969, 509],
   ]);
-  const shin = garment(parent, material, [
+  const shin = garment(parent, trousers, [
     [-0.27, 0, 0, 789, 806, 659],
     [-0.13, 62, 59, 750, 859, 657],
     [0.17, 76, 66, 751, 860, 667],
@@ -110,7 +126,8 @@ function leg(parent: Group, material: ShaderMaterial, side: number) {
 
 function ease(x: number) {
   const t = Math.min(1, Math.max(0, x));
-  return t * t * (3 - 2 * t);
+  // Zero acceleration at both ends, including the handoff between feet.
+  return t * t * t * (10 + t * (6 * t - 15));
 }
 export const stepTime = 2.8;
 export function rhythm(time: number) {
@@ -128,32 +145,47 @@ export function rhythm(time: number) {
 export function choreography(rig: ReturnType<typeof costume>) {
   const { root, material, waist, chest, head, left, right, elbowL, elbowR, wristL, wristR, skirt } =
     rig;
-  const leftLeg = leg(root, material, -1),
-    rightLeg = leg(root, material, 1);
+  const trousers = new ShaderMaterial({
+    defines: { TROUSERS: 1 },
+    uniforms: material.uniforms,
+    side: material.side,
+    vertexShader: material.vertexShader,
+    fragmentShader: material.fragmentShader,
+  });
+  const leftLeg = leg(root, material, trousers, -1),
+    rightLeg = leg(root, material, trousers, 1);
   return (time: number) => {
     const { side, phase, high, lift, turn, pulse } = rhythm(time);
     const sweep = Math.cos((time / stepTime + 0.12) * Math.PI);
     const flick = Math.sin(phase * 4 * Math.PI);
+    const trail = Math.sin(phase * 4 * Math.PI - 0.54);
+    const breath = Math.sin((phase - 0.09) * Math.PI * 2);
     const settle = 1 - high;
+    // The upper pleats follow the lifted knee. The weighted lower border
+    // catches up after the hips settle, including on the second light tap.
+    const previous = rhythm(time + 2 * stepTime - 0.11);
+    const lag = previous.lift * previous.side - lift * side;
+    rig.cloth.set(
+      side < 0 ? lift : 0,
+      side > 0 ? lift : 0,
+      0.48 * turn + 0.83 * lag,
+      0.32 * (previous.pulse - pulse) + 0.71 * (previous.lift - lift),
+    );
     waist.position.set(
       -41 * side * lift - 11 * turn,
       313 + high * 20 + 7 * pulse - 14 * settle * Math.sin(phase * 4 * Math.PI),
       0,
     );
-    waist.rotation.set(0.045 * settle, 0.21 * sweep, 0.105 * side * high - 0.07);
-    chest.rotation.set(0.04 * turn, 0.18 * sweep, 0.08 * turn - 0.035);
-    head.rotation.set(
-      0.05 * pulse,
-      -0.28 * sweep + 0.14 * flick,
-      -0.13 * side * high + 0.07 * turn,
-    );
+    waist.rotation.set(0.045 * settle, 0, 0.105 * side * high - 0.07);
+    chest.rotation.set(0.04 * turn + 0.018 * breath, 0, 0.08 * turn - 0.035);
+    head.rotation.set(0.05 * pulse, 0, -0.13 * side * high + 0.07 * turn);
     left.rotation.set(0.11 * sweep, 0.12 + 0.13 * sweep, -0.55 + 0.53 * turn + 0.19 * flick);
     right.rotation.set(-0.13 * sweep, -0.11 + 0.17 * sweep, -0.49 + 0.47 * turn - 0.18 * flick);
     elbowL.rotation.set(0, 0.31 * settle, -0.68 * settle + 0.15 * flick);
     elbowR.rotation.set(0, -0.36 * settle, 0.75 * settle - 0.16 * flick);
-    wristL.rotation.z = -0.22 + 0.31 * flick;
-    wristR.rotation.z = 0.14 + 0.29 * flick;
-    skirt.rotation.set(-0.06 * high, -0.18 * sweep, -0.08 * turn);
+    wristL.rotation.set(0.11 * breath, 0.21 * trail, -0.22 + 0.31 * trail);
+    wristR.rotation.set(-0.13 * breath, -0.25 * trail, 0.14 + 0.29 * trail);
+    skirt.rotation.set(-0.06 * high + 0.03 * trail, 0, -0.08 * turn + 0.031 * trail);
     leftLeg(waist, side === -1 ? lift : 0, sweep);
     rightLeg(waist, side === 1 ? lift : 0, sweep);
   };
