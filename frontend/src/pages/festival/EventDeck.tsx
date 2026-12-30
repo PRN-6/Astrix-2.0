@@ -161,14 +161,15 @@ export function EventDeck({ divisionLabel, watermark, cards }: EventDeckProps) {
         {cards.map((card, index) => {
           const offset = circularOffset(index, active, count);
           const abs = Math.abs(offset);
-          const isVisible = abs <= 3;
+          const maxVisible = count % 2 === 0 ? 2 : 3;
+          const isVisible = abs <= maxVisible;
           const isActive = offset === 0;
           return (
             <button
               key={card.id}
               type="button"
               className="deck-card"
-              data-offset={Math.max(-3, Math.min(3, offset))}
+              data-offset={isVisible ? offset : offset < 0 ? -4 : 4}
               data-active={isActive ? 'true' : undefined}
               aria-current={isActive ? 'true' : undefined}
               aria-label={`${card.title} — ${card.category} (coming soon)`}

@@ -13,7 +13,10 @@ const Landscape = lazy(() => import('../scenes/hampi/HampiScene'));
 const ALT_NUMBER = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const RULER_TICKS = Array.from({ length: 41 }, (_, i) => i);
 const AUTO_FLIGHT_MS = 9500;
+const AUTO_STAGE_MS = 4200;
 const AUTO_START_THRESHOLD = 0.08;
+const STAGE_TRIGGER_WINDOW = 0.06;
+const AUTO_LAND_COOLDOWN_MS = 550;
 
 function easeInOutQuad(t: number): number {
   return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
@@ -118,16 +121,8 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
       if (atEnd !== wasAtEnd) setAtStage(atEnd);
       previous.current = time;
       onFrame(chapterAt(time));
-      if (readout.current) {
-        const text =
-          time < 8
-            ? time < 3.65
-              ? 'From orbit'
-              : 'Coastal Karnataka'
-            : chapterAt(time) === 3
-              ? 'Tamil Nadu, India'
-              : 'Mangaluru, India';
-        if (readout.current.textContent !== text) readout.current.textContent = text;
+      if (readout.current && readout.current.textContent !== 'AJ-ASTRIX 2.0') {
+        readout.current.textContent = 'AJ-ASTRIX 2.0';
       }
       if (altValue.current && altUnit.current) {
         const inMeters = km < 1;
@@ -193,8 +188,12 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
     let active = false;
     let startY = 0;
     let endY = 0;
+    let targetRatio = firstStage / endTime;
+    let activeDuration = AUTO_FLIGHT_MS;
     let startTime = 0;
+    let landedAt = 0;
     let touchStartY: number | null = null;
+    const stageRatio = firstStage / endTime;
 
     const stop = () => {
       if (rafId) {
@@ -208,29 +207,41 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
     const tick = (now: number) => {
       if (!active) return;
       const elapsed = now - startTime;
-      const t = Math.min(1, elapsed / AUTO_FLIGHT_MS);
+      const t = Math.min(1, elapsed / activeDuration);
       const nextY = startY + (endY - startY) * easeInOutQuad(t);
       window.scrollTo({ top: nextY, behavior: 'instant' });
       if (t >= 1) {
+        landedAt = performance.now();
         stop();
         return;
       }
       rafId = requestAnimationFrame(tick);
     };
 
-    const startFlight = () => {
+    const startFlight = (ratio: number, durationMs: number) => {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       if (maxScroll <= 0 || active) return;
       startY = window.scrollY;
-      endY = (maxScroll * firstStage) / endTime;
+      targetRatio = ratio;
+      endY = maxScroll * ratio;
+      activeDuration = durationMs;
       startTime = performance.now();
       active = true;
       rafId = requestAnimationFrame(tick);
     };
 
-    const isNearStart = () => {
+    const nextTarget = (): { ratio: number; durationMs: number } | null => {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      return maxScroll > 0 && window.scrollY <= maxScroll * AUTO_START_THRESHOLD;
+      if (maxScroll <= 0) return null;
+      if (performance.now() - landedAt < AUTO_LAND_COOLDOWN_MS) return null;
+      const ratio = window.scrollY / maxScroll;
+      if (ratio <= AUTO_START_THRESHOLD) {
+        return { ratio: stageRatio, durationMs: AUTO_FLIGHT_MS };
+      }
+      if (Math.abs(ratio - stageRatio) <= STAGE_TRIGGER_WINDOW) {
+        return { ratio: 1, durationMs: AUTO_STAGE_MS };
+      }
+      return null;
     };
 
     const onWheel = (event: WheelEvent) => {
@@ -243,9 +254,12 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
         }
         return;
       }
-      if (event.deltaY > 4 && isNearStart()) {
-        event.preventDefault();
-        startFlight();
+      if (event.deltaY > 4) {
+        const next = nextTarget();
+        if (next) {
+          event.preventDefault();
+          startFlight(next.ratio, next.durationMs);
+        }
       }
     };
 
@@ -265,9 +279,12 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
         }
         return;
       }
-      if (delta > 12 && isNearStart()) {
-        event.preventDefault();
-        startFlight();
+      if (delta > 12) {
+        const next = nextTarget();
+        if (next) {
+          event.preventDefault();
+          startFlight(next.ratio, next.durationMs);
+        }
       }
     };
 
@@ -281,19 +298,18 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
         stop();
         return;
       }
-      if (
-        !active &&
-        isNearStart() &&
-        (event.key === 'ArrowDown' || event.key === 'PageDown' || event.key === ' ')
-      ) {
-        event.preventDefault();
-        startFlight();
+      if (!active && (event.key === 'ArrowDown' || event.key === 'PageDown' || event.key === ' ')) {
+        const next = nextTarget();
+        if (next) {
+          event.preventDefault();
+          startFlight(next.ratio, next.durationMs);
+        }
       }
     };
 
     const onResize = () => {
       if (!active) return;
-      endY = ((document.documentElement.scrollHeight - window.innerHeight) * firstStage) / endTime;
+      endY = (document.documentElement.scrollHeight - window.innerHeight) * targetRatio;
     };
 
     window.addEventListener('wheel', onWheel, { passive: false });
@@ -456,7 +472,7 @@ export function HampiPage({ journey = false }: { journey?: boolean }) {
           </div>
         )}
         <footer className="hampi-bottom">
-          <span ref={readout}>{journey ? 'From orbit' : '15° 20′ N   76° 28′ E'}</span>
+          <span ref={readout}>{journey ? 'AJ-ASTRIX 2.0' : '15° 20′ N   76° 28′ E'}</span>
           {!fallback && (
             <div className="hampi-hint">
               <svg width="16" height="24" viewBox="0 0 16 24" stroke="currentColor" fill="none">

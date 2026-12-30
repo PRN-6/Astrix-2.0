@@ -42,36 +42,36 @@ describe('Events fanned card deck', () => {
     );
 
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
-    expect(screen.getByRole('button', { name: /Marketing/i })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /Best Management Team/i })).toHaveAttribute(
       'aria-current',
       'true',
     );
-    expect(screen.getByText('07')).toBeVisible();
+    expect(screen.getByText('06')).toBeVisible();
 
-    fireEvent.click(screen.getByRole('button', { name: /Strategy — Decision Track/i }));
-    expect(screen.getByRole('button', { name: /Strategy/i })).toHaveAttribute(
+    fireEvent.click(screen.getByRole('button', { name: /Marketing — ASTRA/i }));
+    expect(screen.getByRole('button', { name: /Marketing/i })).toHaveAttribute(
       'aria-current',
       'true',
     );
     expect(screen.getByText('03')).toBeVisible();
   });
 
-  it('opens the Technical (TATVA) deck', () => {
+  it('opens the Technical (TATVA) IT events deck', () => {
     renderEventsAt('/events?division=tatva');
     expect(screen.getByRole('heading', { level: 1, name: 'Technical Events' })).toBeVisible();
-    expect(screen.getByRole('button', { name: /Hackathon/i })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
+    expect(screen.getByRole('button', { name: /Coding/i })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: /Web Designing/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Product Launch/i })).toBeInTheDocument();
   });
 
-  it('opens the Cultural Events deck', () => {
+  it('opens the Cultural Events deck with all 7 events', () => {
     renderEventsAt('/events?division=cultural');
     expect(screen.getByRole('heading', { level: 1, name: 'Cultural Events' })).toBeVisible();
-    expect(screen.getByRole('button', { name: /Classical Dance/i })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /Group Singing/i })).toHaveAttribute(
       'aria-current',
       'true',
     );
+    expect(screen.getByRole('button', { name: /Gully Cricket/i })).toBeInTheDocument();
   });
 
   it('opens the Management deck directly at /events with division tabs', () => {
@@ -99,7 +99,7 @@ describe('Events fanned card deck', () => {
     act(() => {
       vi.advanceTimersByTime(3200);
     });
-    expect(screen.getByRole('button', { name: /Marketing/i })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /Best Management Team/i })).toHaveAttribute(
       'aria-current',
       'true',
     );
@@ -109,7 +109,7 @@ describe('Events fanned card deck', () => {
     act(() => {
       vi.advanceTimersByTime(6400);
     });
-    expect(screen.getByRole('button', { name: /Marketing/i })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /Best Management Team/i })).toHaveAttribute(
       'aria-current',
       'true',
     );
@@ -118,7 +118,7 @@ describe('Events fanned card deck', () => {
     act(() => {
       vi.advanceTimersByTime(3200);
     });
-    expect(screen.getByRole('button', { name: /Human Resources/i })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /Business Quiz/i })).toHaveAttribute(
       'aria-current',
       'true',
     );

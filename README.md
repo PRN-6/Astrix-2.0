@@ -69,7 +69,7 @@ _(On PowerShell, replace `cp` with `Copy-Item`, e.g., `Copy-Item backend/.env.ex
 - **Frontend — Earth-to-Yakshagana & Bharatanatyam Flight:** `http://localhost:5173/` (scroll-controlled 21-second flight from Earth through volumetric clouds over coastal Karnataka to live Yakshagana/`TATVA` and Bharatanatyam/`ASTRA` performances on water; independent of the backend API)
 - **Frontend — Moonlit Hampi Riverfront:** `http://localhost:5173/hampi` (2-stop night view of Virupaksha Temple)
 - **Frontend — Earth Timeline View:** `http://localhost:5173/earth` (includes seek slider)
-- **Frontend — Festival Pages:** `http://localhost:5173/events` (opens the `ASTRA` Management deck directly; supports `?division=astra` / `?division=tatva` / `?division=cultural` — single-screen interactive 7-card `EventDeck` carousel with 3.2 s auto-rotation and `Coming Soon` placeholders), `/team`, `/about`, `/faq` (lazy-loaded HTML pages independent of WebGL and the backend API)
+- **Frontend — Festival Pages:** `http://localhost:5173/events` (opens the `ASTRA` Management deck directly; supports `?division=astra` / `?division=tatva` / `?division=cultural` — single-screen auto-rotating `EventDeck` carousel: 6 Management, 6 IT/Technical, and 7 Cultural `Coming Soon` cards), `/team` (sectioned portrait-card directory), `/about`, `/faq` (all lazy-loaded HTML pages independent of WebGL and the backend API, with a `Back` link to `/`)
 - **Frontend — Phase 0 Status & Health Dashboard:** `http://localhost:5173/foundation`
 - **Backend Health API:** `http://localhost:5000/api/health`
 

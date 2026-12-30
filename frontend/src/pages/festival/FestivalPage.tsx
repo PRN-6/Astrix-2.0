@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { BRAND } from '@astrix/shared';
 import { type FestivalPageName } from './routes';
-import { Sun } from './Ornaments';
+import { ArrowIcon, Sun } from './Ornaments';
 import { Events } from './Events';
 import { Team } from './Team';
 import { About } from './About';
@@ -21,13 +21,20 @@ export default function FestivalPage({ page }: { page: FestivalPageName }) {
   }, [page, pathname, search]);
   return (
     <div className="festival">
+      {page !== 'Events' && (
+        <div className="fest-back-bar">
+          <Link to="/" className="fest-text-link">
+            <ArrowIcon back /> Back
+          </Link>
+        </div>
+      )}
       <main className="fest-content" ref={main} tabIndex={-1} key={pathname + search}>
         <Page />
       </main>
       <footer className="fest-footer">
         <span>AJ Institute of Engineering and Technology</span>
         <Sun />
-        <span>Mangaluru, India</span>
+        <span>AJ-ASTRIX 2.0</span>
       </footer>
     </div>
   );
