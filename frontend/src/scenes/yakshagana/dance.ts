@@ -6,7 +6,7 @@ import {
   Vector3,
   ShaderMaterial,
 } from 'three';
-import { makeFoot } from './foot';
+import { footMaterial, makeFoot } from './foot';
 import type { costume } from './costume';
 
 // Cross sections down the leg. Width, depth and the source swatch on the
@@ -143,8 +143,9 @@ export function choreography(rig: ReturnType<typeof costume>) {
     vertexShader: material.vertexShader,
     fragmentShader: material.fragmentShader,
   });
-  const leftLeg = leg(root, material, trousers, -1),
-    rightLeg = leg(root, material, trousers, 1);
+  const feet = footMaterial(material);
+  const leftLeg = leg(root, feet, trousers, -1),
+    rightLeg = leg(root, feet, trousers, 1);
   return (time: number, match = 0) => {
     const { side, phase, high, lift, turn, pulse } = rhythm(time);
     const sweep = Math.cos((time / stepTime + 0.12) * Math.PI);

@@ -11,7 +11,8 @@ void main(){
   float px=837.-s*(48.+79.*u);
   float py=483.+u*(174.-34.*s*s);
   vec2 label=vec2(px/1672.,1.-py/941.);
-  vec3 silk=texture2D(portrait,label,-.35).rgb;
+  vec3 silk=texture2D(portrait,label,-.55).rgb;
+  silk+=.21*(silk-texture2D(portrait,label,1.3).rgb);
   vec3 N=normalize(cross(dFdx(world),dFdy(world)));
   vec3 V=normalize(cameraPosition-world);
   vec3 L=normalize(vec3(.44,-.47,.83));
@@ -24,9 +25,11 @@ void main(){
   float stitch=sin(a*176.)*.5+.5;
   vec3 thread=vec3(1.,.59,.105)*(.87+.23*stitch);
   silk=mix(silk,mix(vec3(.57,.018,.008),thread,.5+.46*sin(a*96.)),.37*hem);
-  silk=mix(silk,thread,cord);
-  silk=mix(silk,mix(vec3(.78,.073,.008),thread,smoothstep(.932,.956,u)),lining);
-  float metal=max(gold,max(cord,lining));
+  float bead=length(vec2(fract(a*22.)-.5, (u-.94)*15.));
+  float sequin=1.-smoothstep(.1,.27,bead);
+  silk=mix(silk,thread,max(cord,.83*sequin));
+  silk=mix(silk,mix(vec3(.38,.024,.008),thread*.83,smoothstep(.966,.986,u)),lining);
+  float metal=max(gold,max(cord,sequin));
   float contact=smoothstep(.0,.17,u);
   vec3 c=silk*(.77+.47*diffuse)*ridges*(.64+.36*contact);
   c+=vec3(1.,.64,.23)*(.06+.36*metal)*sheen;

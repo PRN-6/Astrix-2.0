@@ -10,8 +10,8 @@ import {
 } from 'three';
 
 // Each row traces the two sides of a rounded cross section in the reference,
-// its depth, and how far the section follows the next bone down the chain.
-type Section = [number, number, number, number, number, number?];
+// its depth, the blend toward the next bone, and an optional texture inset at the first edge.
+type Section = [number, number, number, number, number, number?, number?];
 export function anatomy() {
   const root = new Group();
   const bones: Bone[] = [];
@@ -37,10 +37,10 @@ export function anatomy() {
     thickness = 0.82,
     relief?: (x: number, y: number) => number,
   ) {
-    const ring = relief ? 72 : 32;
+    const ring = relief ? 52 : 22;
     const joints = chain.map((bone) => bones.indexOf(bone));
     const offset = positions.length / 3;
-    const steps = relief ? 9 : 4;
+    const steps = relief ? 5 : 4;
     for (let i = 0; i <= (rows.length - 1) * steps; i++) {
       const k = Math.floor(i / steps),
         t = i / steps - k;
@@ -57,12 +57,15 @@ export function anatomy() {
         y = curve(1),
         dx = curve(2) - x,
         dy = curve(3) - y,
-        z = curve(4);
+        z = curve(4),
+        inset = Math.max(0, curve(6));
       const blend = Math.max(0, Math.min(joints.length - 1, curve(5)));
       const first = Math.floor(blend),
         w = blend - first;
       for (let j = 0; j < ring; j++) {
-        const theta = (j * 2 * Math.PI) / ring;
+        // The fixed front camera and its reflection only see the near cap.
+        // Keep the contour in the image plane and crowd vertices at its rim.
+        const theta = Math.PI * (j / (ring - 1) - 0.5);
         const fraction = 0.5 + 0.5 * Math.sin(theta);
         const px = x + dx * fraction,
           py = y + dy * fraction;
@@ -71,14 +74,14 @@ export function anatomy() {
         positions.push(
           px - 326,
           701 - py,
-          z + 0.5 * thickness * Math.hypot(dx, dy) * front + detail,
+          z + 0.28 * thickness * Math.hypot(dx, dy) * front + detail,
         );
-        uv.push(px / 712, 1 - py / 772);
+        uv.push(px / 712, 1 - (py + inset * (1 - fraction)) / 772);
         links.push(joints[first]!, joints[first + 1] ?? 0, 0, 0);
         weights.push(1 - w, w, 0, 0);
-        if (i) {
+        if (i && j + 1 < ring) {
           const p = offset + i * ring + j,
-            q = offset + i * ring + ((j + 1) % ring);
+            q = p + 1;
           indices.push(p - ring, p, q, q, q - ring, p - ring);
         }
       }

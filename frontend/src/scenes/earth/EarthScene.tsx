@@ -70,7 +70,10 @@ function mount(canvas: HTMLCanvasElement, onFrame: Frame, fail: () => void, onPr
         if (regional) regionalReady++;
         else {
           ready++;
-          onProgress?.(ready / 3, `Loading Earth textures (${ready}/3)…`);
+          onProgress?.(
+            ready / 4,
+            ready === 3 ? 'Rendering Earth…' : `Loading Earth textures (${ready}/3)…`,
+          );
         }
         request();
       },

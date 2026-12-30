@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Texture, Vector3 } from 'three';
+import { Mesh, Texture, Vector3 } from 'three';
 import { costume } from './costume';
 import { choreography, rhythm, stepTime } from './dance';
 import { ornaments } from './ornaments';
@@ -46,6 +46,26 @@ describe('Yakshagana footwork', () => {
         expect(foot.position.y).toBeCloseTo(44);
         expect(foot.position.z).toBeCloseTo(0);
       }
+    }
+  });
+  it('keeps the toes visible beyond the instep and mirrors the arches', () => {
+    const rig = costume(new Texture(), { value: 0 });
+    choreography(rig)(0, 1);
+    const feet = rig.root.children.filter((node) => node.name === 'ankle' && node instanceof Mesh);
+    expect(feet).toHaveLength(2);
+    for (const foot of feet) {
+      if (!(foot instanceof Mesh)) throw new Error('Missing ankle mesh');
+      const positions = foot.geometry.getAttribute('position');
+      const nails = foot.geometry.getAttribute('nail');
+      expect(nails.count).toBe(positions.count);
+      const tips = new Set<number>();
+      for (let i = 0; i < positions.count; i++) {
+        if (nails.getX(i) < 0.8) continue;
+        expect(positions.getZ(i)).toBeGreaterThan(45);
+        expect(positions.getY(i) + foot.position.y).toBeGreaterThan(0);
+        tips.add(Math.round(positions.getX(i) / 7.5));
+      }
+      expect(tips.size).toBe(5);
     }
   });
   it('attaches the trim to the animated joints in shared batches', () => {

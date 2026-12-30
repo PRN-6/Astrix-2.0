@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAppStore } from '../stores/appStore';
+import { LoadingEarth } from './LoadingEarth';
 import '../styles/loading.css';
 
 interface LoadingScreenProps {
@@ -12,7 +13,7 @@ interface LoadingScreenProps {
 }
 
 const SLOW_HINT_DELAY_MS = 12000;
-const FADE_DURATION_MS = 380;
+const DISMISS_MS = 480;
 
 export function LoadingScreen({ progress, label, done }: LoadingScreenProps) {
   const reduced = useAppStore((s) => s.prefersReducedMotion);
@@ -20,12 +21,13 @@ export function LoadingScreen({ progress, label, done }: LoadingScreenProps) {
   const [showSlowHint, setShowSlowHint] = useState(false);
 
   const clamped = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
-  const percent = Math.round(done ? 100 : clamped * 100);
+  const level = done ? 1 : Math.min(0.99, clamped);
+  const percent = Math.round(level * 100);
 
   useEffect(() => {
     if (done) {
       if (reduced) return;
-      const timer = window.setTimeout(() => setDismissed(true), FADE_DURATION_MS);
+      const timer = window.setTimeout(() => setDismissed(true), DISMISS_MS);
       return () => window.clearTimeout(timer);
     }
 
@@ -46,14 +48,7 @@ export function LoadingScreen({ progress, label, done }: LoadingScreenProps) {
       aria-live="polite"
     >
       <div className="loading-screen-inner">
-        <img
-          src="/images/college-logo.webp"
-          alt="A J Institute of Engineering & Technology"
-          width={494}
-          height={118}
-          className="loading-screen-logo"
-        />
-
+        <LoadingEarth reduced={reduced} />
         <div
           className="loading-screen-track"
           role="progressbar"
@@ -61,21 +56,16 @@ export function LoadingScreen({ progress, label, done }: LoadingScreenProps) {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
+          aria-valuetext={done ? 'Ready' : `${label} ${percent}%`}
         >
-          <div className="loading-screen-fill" style={{ width: `${percent}%` }} />
+          <div className="loading-screen-fill" style={{ transform: `scaleX(${level})` }} />
         </div>
-
-        <div className="loading-screen-meta">
-          <span className="loading-screen-label">{done ? 'Ready' : label}</span>
-          <span className="loading-screen-percent">{percent}%</span>
-        </div>
-
-        {showSlowHint && !done && (
-          <p className="loading-screen-slow">
-            Still loading — this can take a moment on slower connections.
-          </p>
-        )}
       </div>
+      {showSlowHint && !done && (
+        <span className="loading-screen-sr">
+          Still loading — this can take a moment on slower connections.
+        </span>
+      )}
     </div>
   );
 }

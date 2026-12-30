@@ -75,11 +75,14 @@ export function createLandscape(renderer: WebGLRenderer) {
         map.anisotropy = 2;
         textures[name] = map;
         loaded++;
-        onProgress?.(loaded / keys.length, `Loading scene textures (${loaded}/${keys.length})…`);
+        onProgress?.(
+          loaded / (keys.length + 1),
+          `Loading scene textures (${loaded}/${keys.length})…`,
+        );
       }),
     );
     if (closed) return;
-    onProgress?.(1, 'Preparing view…');
+    onProgress?.(loaded / (keys.length + 1), 'Preparing view…');
     masonry = new Masonry(textures);
     valley(masonry);
     bazaar(masonry);

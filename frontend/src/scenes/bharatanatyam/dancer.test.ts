@@ -53,3 +53,58 @@ it('keeps the trim on a single continuous hem without a dropped center panel', (
   }
   expect(count).toBeGreaterThan(100);
 });
+
+it('keeps the jaw, collar and belt on the same connected relief surface', () => {
+  const { mesh } = dancer(new Texture(), { value: 0 });
+  const { position } = mesh.geometry.attributes;
+  const triangles = mesh.geometry.getIndex()!;
+  const neighbours = new Map<number, number[]>();
+  for (let i = 0; i < triangles.count; i++) {
+    const from = triangles.getX(i);
+    const to = triangles.getX(i % 3 === 2 ? i - 2 : i + 1);
+    const edges = neighbours.get(from) ?? [];
+    edges.push(to);
+    neighbours.set(from, edges);
+  }
+  const connected = new Set([0]);
+  for (const index of connected) {
+    for (const n of neighbours.get(index) ?? []) connected.add(n);
+  }
+  const points = [...connected].map((i) => new Vector3().fromBufferAttribute(position!, i));
+  for (const [x, y] of [
+    [333, 92],
+    [315, 145],
+    [306, 161],
+    [269, 313],
+  ] as const) {
+    expect(points.some((p) => Math.hypot(p.x + 326 - x, 701 - p.y - y) < 6)).toBe(true);
+  }
+  expect(points.some((p) => p.z > 15)).toBe(true);
+});
+
+it('keeps both soles in contact during the change and the full weight shift', () => {
+  const { mesh, root, pose } = dancer(new Texture(), { value: 0 });
+  const { position } = mesh.geometry.attributes;
+  const soles: number[] = [];
+  for (let i = 0; i < position!.count; i++) {
+    if (position!.getY(i) <= 0.01) soles.push(i);
+  }
+  const point = new Vector3();
+  for (const match of [0, 0.5, 1]) {
+    for (let i = 0; i < 24; i++) {
+      pose((i * 7.4) / 24, match);
+      root.updateMatrixWorld(true);
+      let left = Infinity,
+        right = Infinity;
+      for (const index of soles) {
+        mesh.getVertexPosition(index, point).applyMatrix4(mesh.matrixWorld);
+        if (position!.getX(index) < 0) left = Math.min(left, point.y);
+        else right = Math.min(right, point.y);
+      }
+      for (const contact of [left, right]) {
+        expect(contact).toBeLessThan(0);
+        expect(contact).toBeGreaterThan(-7);
+      }
+    }
+  }
+});

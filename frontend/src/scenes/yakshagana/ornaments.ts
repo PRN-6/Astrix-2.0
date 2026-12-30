@@ -1,9 +1,16 @@
-import { InstancedMesh, Matrix4, ShaderMaterial, SphereGeometry, type Object3D } from 'three';
+import {
+  Color,
+  InstancedMesh,
+  Matrix4,
+  ShaderMaterial,
+  SphereGeometry,
+  type Object3D,
+} from 'three';
 import type { costume } from './costume';
 
 // One batch per moving joint. A small reflective lobe keeps the metal
 // distinct from the painted threads, even when a bead is only a pixel wide.
-type Bead = [number, number, number, number, number?];
+type Bead = [number, number, number, number, number?, 'ruby'?];
 export function ornaments(rig: ReturnType<typeof costume>, clock: { value: number }) {
   const geometry = new SphereGeometry(1, 10, 7);
   const metal = new ShaderMaterial({
@@ -11,13 +18,16 @@ export function ornaments(rig: ReturnType<typeof costume>, clock: { value: numbe
     vertexShader: `
       varying vec3 n;
       varying float seed;
+      varying vec3 tint;
       void main(){
         n=normalMatrix*mat3(instanceMatrix)*normal;
         seed=float(gl_InstanceID);
+        tint=instanceColor;
         gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
       }`,
     fragmentShader: `
       uniform float clock;
+      varying vec3 tint;
       varying vec3 n;
       varying float seed;
       void main(){
@@ -28,16 +38,20 @@ export function ornaments(rig: ReturnType<typeof costume>, clock: { value: numbe
         float glint=pow(max(0.,dot(N,normalize(vec3(-.26,.37,1.)))),14.);
         vec3 c=mix(vec3(.35,.072,.01),vec3(1.,.66,.14),shade*shade);
         c+=vec3(1.,.77,.28)*pow(shade,9.)*(.3+.5*flicker);
-        c+=vec3(1.,.95,.79)*glint*(.8+flicker);
+        c*=tint;
+        c+=vec3(1.,.95,.79)*glint*(.62+.65*flicker);
         gl_FragColor=vec4(c,1.);
       }`,
   });
   function attach(parent: Object3D, beads: Bead[]) {
     const mesh = new InstancedMesh(geometry, metal, beads.length);
     const matrix = new Matrix4();
-    beads.forEach(([x, y, z, r, h], i) => {
+    const ruby = new Color(0.92, 0.044, 0.15);
+    const gold = new Color(1, 1, 1);
+    beads.forEach(([x, y, z, r, h, stone], i) => {
       matrix.makeScale(r, h ?? r, r).setPosition(x, y, z);
       mesh.setMatrixAt(i, matrix);
+      mesh.setColorAt(i, stone === 'ruby' ? ruby : gold);
     });
     parent.add(mesh);
   }
@@ -80,7 +94,15 @@ export function ornaments(rig: ReturnType<typeof costume>, clock: { value: numbe
       [bx, by] = edge[i]!;
     const count = Math.round(Math.hypot(bx! - ax!, by! - ay!) / 12);
     for (let j = 0; j < count; j++)
-      crown.push([ax! + ((bx! - ax!) * j) / count, ay! + ((by! - ay!) * j) / count, -22, 2.7]);
+      crown.push([ax! + ((bx! - ax!) * j) / count, ay! + ((by! - ay!) * j) / count, -6, 2.65]);
+  }
+  // Set the stones into individual gold bezels above the brow. Keep them
+  // in the same instanced draw as the finials to follow every head tilt.
+  for (let i = -4; i <= 4; i++) {
+    const angle = i * 0.265;
+    const x = -12 + 50 * Math.sin(angle),
+      y = 79 + 54 * Math.cos(angle);
+    crown.push([x, y, 32, 3.8], [x, y, 35, 2.4, 2.7, 'ruby']);
   }
   attach(rig.head, crown);
   const collar: Bead[] = [];
@@ -90,8 +112,9 @@ export function ornaments(rig: ReturnType<typeof costume>, clock: { value: numbe
   }
   for (let i = 0; i < 27; i++) {
     const a = (i - 13) / 13;
-    collar.push([9 + a * 53, 51 + 75 * a * a + 15 * a, 68 - 13 * a * a, 3.5]);
+    collar.push([9 + a * 49, 51 + 69 * a * a + 12 * a, 68 - 13 * a * a, 3.5]);
   }
+  collar.push([11, 86, 74, 9], [11, 86, 80, 6, 6, 'ruby']);
   attach(rig.chest, collar);
   for (const node of rig.root.children) {
     if (node.name !== 'ankle') continue;

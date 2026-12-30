@@ -58,27 +58,46 @@ export function costume(map: Texture, clock: { value: number }) {
          float a=atan(fabric.x,fabric.y+.0001);
          float v=fabric.z-.008*folds+.024*sin(3.*a+fabric.z*4.);
          float start=mix(.825,.53,shin);
-         float red=smoothstep(start-.017,start+.017,v);
+         // Continue the red knee binding onto the upper shin so a raised
+         // leg reads as a single gathered dhoti at the bend.
+         float wrap=shin*(1.-smoothstep(.17,.27,v+.023*folds));
+         float red=max(wrap,smoothstep(start-.017,start+.017,v));
          float border=min(abs(v-start-.045),abs(v-start-.141));
          float cord=1.-smoothstep(.006,.017,border);
          float leaf=pow(abs(sin(27.*a+4.*v)),4.)*(1.-smoothstep(.011,.047,abs(v-start-.092)));
          vec3 madder=vec3(.535,.022,.009);
          vec3 yellow=vec3(.99,.502,.048);
          vec3 dyed=mix(yellow,madder,red)*(.59+.43*c.r+.21*(c.g-.4));
-         float thread=clamp(.79*cord+.54*leaf,0.,1.);
+         float diamond=abs(fract(12.*a/3.141593)-.5)+abs((v-start-.092)*12.);
+         float stitch=1.-smoothstep(.028,.11,abs(diamond-.42));
+         float welt=shin*(1.-smoothstep(.004,.019,abs(v-.144)));
+         float thread=clamp(.82*cord+.57*leaf+.53*stitch+.64*welt,0.,1.);
          dyed=mix(dyed,vec3(1.,.705,.19),thread);
          vec3 silkNormal=normalize(cross(dFdx(drape),dFdy(drape)));
          float gloss=pow(max(0.,dot(silkNormal,normalize(vec3(.29,.16,1.)))),8.);
-         float valley=.93+.195*folds+.08*sin(a*19.+6.*v)+.035*cos(a*47.-13.*v);
+         float valley=.88+.157*folds+.086*sin(a*19.+6.*v)+.06*cos(a*47.-13.*v);
+         valley*=1.-.23*wrap;
+         valley+=.031*sin(87.*a+9.*v+1.3*folds);
          c=firelight(dyed,silkNormal,clock,px,.46)*valley;
          c+=vec3(1.,.68,.29)*gloss*(.105+.3*thread);
        #else
          bool face=px.x>789.&&px.x<848.&&px.y>222.&&px.y<303.;
          bool arm=px.x<697.||px.x>977.;
-         float skin=face||arm||px.y>748.?1.:0.;
-         if(px.y>750.) c=mix(c,vec3(.75,.277,.095),.58);
+         float skin=face||arm?1.:0.;
+         if(arm){
+           // Replace the dark background at the curved forearm edges
+           // with reflected light, keeping the original wrist jewellery.
+           float palm=max(1.-smoothstep(613.,623.,px.x),smoothstep(1049.,1059.,px.x));
+           float ends=max(1.-smoothstep(575.,595.,px.x),1.-smoothstep(208.,227.,px.y));
+           vec3 skinTone=mix(vec3(.64,.205,.067),vec3(.82,.195,.06),ends);
+           c=mix(skinTone,c,smoothstep(.26,.56,c.r));
+           c=mix(c,skinTone,.24*palm);
+           c*=.84+.17*abs(normalize(n).z);
+         }
          c=firelight(c,n,clock,px,skin);
          if(face){
+           // Keep bright makeup legible under the moving rim light.
+           c+=.11*(c-soft)*smoothstep(227.,240.,px.y);
            float close=blink(clock);
            c=eyelid(c,px-vec2(808.,251.),-.1,close,vec3(.86,.39,.12));
            c=eyelid(c,px-vec2(834.,248.),-.1,close,vec3(.84,.36,.1));
@@ -142,17 +161,24 @@ export function costume(map: Texture, clock: { value: number }) {
     [
       [798, 26, 799, 26],
       [793, 55, 805, 55],
-      [785, 75, 813, 70],
+      [786, 75, 813, 70],
+      [767, 98, 848, 92],
       [743, 126, 881, 128],
+      [719, 157, 896, 147],
       [706, 181, 909, 168],
       [699, 217, 916, 205],
       [704, 252, 910, 243],
-      [728, 305, 884, 273],
+      [717, 284, 899, 262],
+      [724, 305, 890, 277],
       [793, 292, 854, 284],
     ],
     0.36,
     -22,
     reverse,
+    (x, y) => {
+      const angle = Math.atan2(x - 811, 234 - y);
+      return 2.6 * Math.cos(32 * angle) * Math.min(1, Math.hypot(x - 811, y - 234) / 65);
+    },
   );
   body(
     head,
@@ -178,7 +204,7 @@ export function costume(map: Texture, clock: { value: number }) {
       [796, 309, 851, 299],
       [814, 323, 836, 319],
     ],
-    0.85,
+    0.73,
     12,
     reverse,
     faceRelief(825, 261, -0.105),
@@ -232,8 +258,8 @@ export function costume(map: Texture, clock: { value: number }) {
     [
       [963, 276, 968, 303],
       [973, 267, 985, 303],
-      [1008, 250, 1019, 285],
-      [1029, 243, 1044, 266],
+      [1008, 252, 1018, 283],
+      [1029, 245, 1042, 265],
       [1044, 231, 1055, 254],
       [1056, 236, 1060, 247],
     ],
