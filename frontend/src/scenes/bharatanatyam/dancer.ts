@@ -1,4 +1,6 @@
 import { DoubleSide, ShaderMaterial, type Texture } from 'three';
+import light from '../performer/light.glsl?raw';
+import { faceRelief } from '../performer/face';
 import { anatomy } from './anatomy';
 import { limbs } from './limbs';
 import { silkFan } from './fan';
@@ -23,18 +25,23 @@ export function dancer(photo: Texture, clock: { value: number }) {
         gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);
       }`,
     fragmentShader: `
+      ${light}
       uniform sampler2D photo;
       uniform float clock;
       varying vec2 label;
       varying vec3 N;
       void main(){
         vec3 c=texture2D(photo,label,-.38).rgb;
-        vec3 n=normalize(N);
-        float rim=pow(1.-abs(n.z),3.);
-        float gold=smoothstep(.44,.86,c.g)*smoothstep(.76,1.,c.r);
-        float flash=pow(max(0.,sin(63.*label.x+102.*label.y+clock*2.9+4.*n.x)),18.);
-        c*=.995+.018*sin(clock*5.7+4.*n.x);
-        c+=vec3(1.,.61,.23)*(.16*rim+.54*gold*flash);
+        c+=.24*(c-texture2D(photo,label,1.35).rgb);
+        vec2 px=vec2(label.x*712.,(1.-label.y)*772.);
+        bool face=px.x>300.&&px.x<373.&&px.y>63.&&px.y<146.;
+        bool arm=px.x<161.||px.x>454.;
+        c=firelight(c,N,clock,px,face||arm||px.y>675.?1.:0.);
+        if(face){
+          float close=blink(clock+.8);
+          c=eyelid(c,px-vec2(332.,92.),.24,close,vec3(.78,.34,.12));
+          c=eyelid(c,px-vec2(361.,100.),.24,close,vec3(.76,.31,.09));
+        }
         gl_FragColor=vec4(c,1.);
       }`,
   });
@@ -85,6 +92,7 @@ export function dancer(photo: Texture, clock: { value: number }) {
       [328, 147, 340, 147, 20],
     ],
     0.95,
+    faceRelief(350, 112, 0.27),
   );
   surface(
     [head],
@@ -124,21 +132,30 @@ export function dancer(photo: Texture, clock: { value: number }) {
   return {
     root,
     mesh,
-    pose(time: number) {
+    rear,
+    front,
+    pose(time: number, match = 0) {
       const t = (time * Math.PI) / 3.7;
-      const shift = Math.sin(t),
-        beat = Math.sin(4 * t),
-        sway = Math.sin(2 * t),
-        lift = Math.sin(t) ** 2;
+      const free = 1 - 0.86 * match;
+      const shift = Math.sin(t) * free,
+        beat = Math.sin(4 * t) * free,
+        sway = Math.sin(2 * t) * free,
+        lift = Math.sin(t) ** 2 * free;
       hip.position.set(-55 + 13 * shift, 363 - 12 * lift + 3 * beat, 0);
       hip.rotation.z = 0.044 * shift;
-      torso.rotation.set(0.022 * beat, 0.045 * sway, -0.089 * shift + 0.022 * sway);
+      torso.rotation.set(0.022 * beat, 0.045 * sway, -0.089 * shift + 0.022 * sway + 0.105 * match);
       head.rotation.set(0.055 * beat, -0.115 * shift, 0.125 * sway);
-      left.rotation.z = 0.085 * sway;
-      elbow.rotation.z = -0.15 * sway;
-      palm.rotation.z = 0.16 * beat;
-      right.rotation.set(0.067 * sway, 0.07 * shift, 0.25 * shift + 0.083 * sway);
-      reach.rotation.z = 0.19 * shift - 0.112 * sway;
+      // Bring the folded elbow forward to meet the raised Yakshagana arm.
+      left.rotation.set(0, 0.79 * match, 0.085 * sway + 0.19 * match);
+      elbow.rotation.z = -0.15 * sway + 1.125 * match;
+      palm.rotation.z = 0.16 * beat - 0.91 * match;
+      right.rotation.set(
+        0.067 * sway,
+        0.07 * shift + 0.55 * match,
+        (0.25 * shift + 0.083 * sway) * free + 0.044 * match,
+      );
+      reach.rotation.y = 0.08 * match;
+      reach.rotation.z = (0.19 * shift - 0.112 * sway) * free - 0.059 * match;
       wrist.rotation.z = 0.32 * sway + 0.14 * beat;
       // Resolve ankle targets in hip space, compensating for the torso sway.
       const cos = Math.cos(hip.rotation.z),

@@ -1,4 +1,4 @@
-uniform float clock, revealProgress;
+uniform float clock;
 uniform sampler2D portrait;
 varying vec3 pos;
 varying vec2 flameUv;
@@ -24,8 +24,5 @@ void main(){
    float fire=smoothstep(.065,.265,fuel)*(1.-smoothstep(.76,1.,y));
    fire*=mix(.87,1.,rear);
    float halo=(.31+.62*pocket)*exp(-h*3.3);
-   // As the blaze settles, leave small clusters of fire across the water.
-   float patches=pow(max(0.,cos(.017*pos.x+.25)),5.);
-   float light=mix(1.,.08+rear*(.09+1.1*patches),smoothstep(.42,.87,revealProgress));
-   gl_FragColor=vec4(light*(c*fire+vec3(1.,.37,.025)*halo),1.);
+   gl_FragColor=vec4(c*fire+vec3(1.,.37,.025)*halo,1.);
 }

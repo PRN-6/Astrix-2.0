@@ -21,6 +21,33 @@ describe('Yakshagana footwork', () => {
     animate(2 * stepTime);
     expect(rig.cloth.clone().sub(start).length()).toBeLessThan(0.0001);
   });
+  it('preserves the face and crown through the burn in both directions', () => {
+    const rig = costume(new Texture(), { value: 0 });
+    const animate = choreography(rig);
+    const neck = rig.head.position.clone();
+    for (const match of [0, 0.25, 0.75, 1, 0.75, 0.25, 0]) {
+      animate(stepTime * 0.6, match);
+      expect(rig.head.position).toEqual(neck);
+      expect(rig.head.scale.toArray()).toEqual([1, 1, 1]);
+    }
+    animate(0, 1);
+    const start = rig.wristL.getWorldPosition(new Vector3());
+    animate(0.5, 1);
+    expect(rig.wristL.getWorldPosition(new Vector3()).distanceTo(start)).toBeGreaterThan(1);
+  });
+  it('plants both feet before revealing the second dancer at the waterline', () => {
+    const rig = costume(new Texture(), { value: 0 });
+    const animate = choreography(rig);
+    const feet = rig.root.children.filter((child) => child.name === 'ankle');
+    expect(feet).toHaveLength(2);
+    for (const time of [0, stepTime]) {
+      animate(time, 0.36);
+      for (const foot of feet) {
+        expect(foot.position.y).toBeCloseTo(44);
+        expect(foot.position.z).toBeCloseTo(0);
+      }
+    }
+  });
   it('attaches the trim to the animated joints in shared batches', () => {
     const clock = { value: 0 };
     const rig = costume(new Texture(), clock);

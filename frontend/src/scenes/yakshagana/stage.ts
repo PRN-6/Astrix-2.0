@@ -19,6 +19,9 @@ import {
   ShaderMaterial,
   TextureLoader,
   WebGLRenderTarget,
+  Vector2,
+  Vector3,
+  Vector4,
   type WebGLRenderer,
 } from 'three';
 import { costume } from './costume';
@@ -27,7 +30,7 @@ import { ornaments } from './ornaments';
 import type { aerial } from '../earth/journey';
 import type { dancer } from '../bharatanatyam/dancer';
 import { ignite } from '../bharatanatyam/ignition';
-import reveal from '../bharatanatyam/reveal.frag?raw';
+import { spreadMap } from '../bharatanatyam/spread';
 import flame from './flame.frag?raw';
 import pool from './pool.frag?raw';
 import smoke from './smoke.frag?raw';
@@ -61,7 +64,7 @@ function turbulence() {
   return field;
 }
 
-function sparks(clock: { value: number }, blaze: { value: number }) {
+function sparks(clock: { value: number }) {
   const geometry = new BufferGeometry();
   const seeds = Array.from(
     { length: 1750 * 3 },
@@ -69,12 +72,12 @@ function sparks(clock: { value: number }, blaze: { value: number }) {
   );
   geometry.setAttribute('position', new Float32BufferAttribute(seeds, 3));
   const material = new ShaderMaterial({
-    uniforms: { clock, blaze, stepTime: { value: stepTime } },
+    uniforms: { clock, stepTime: { value: stepTime } },
     transparent: true,
     blending: AdditiveBlending,
     depthWrite: false,
     vertexShader: `
-     uniform float clock,stepTime,blaze;
+     uniform float clock,stepTime;
      varying float heat;
      void main(){
        float a=6.283185*position.x;
@@ -96,17 +99,6 @@ function sparks(clock: { value: number }, blaze: { value: number }) {
             +vec3(cos(a),0.,sin(a))*(20.+age*(110.+190.*fract(position.z*829.)));
           heat=smoothstep(0.,2.,h)*(.65+.58*position.y);
           size=2.25+position.y*3.4;
-       }
-       if(position.z>.67 && blaze>0.){
-          float life=fract(position.y+clock*(.35+.29*position.x));
-          float r=46.+life*(78.+155.*position.z);
-          float angle=a+2.*life+clock*.61;
-          vec3 spray=vec3(r*sin(angle)+30.*sin(life*9.+a),life*(380.+620.*position.x),r*cos(angle));
-          float scatter=smoothstep(0.,.27,blaze);
-          p=mix(p,spray,scatter);
-          float flick=.74+.26*sin(12.*clock+89.*position.x);
-          heat=mix(heat,(1.-life)*flick*3.5*blaze,scatter);
-          size=mix(size,(3.+4.*position.y)*flick,scatter);
        }
        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
        gl_PointSize=size*4700./gl_Position.w;
@@ -132,23 +124,22 @@ export async function createStage(renderer: WebGLRenderer, compact: boolean) {
   const mirror = new PerspectiveCamera();
   const target = new WebGLRenderTarget(compact ? 512 : 1024, compact ? 384 : 640);
   const field = turbulence();
+  const spread = spreadMap();
   const clock = { value: 0 };
   const blaze = { value: 0 };
-  const revealProgress = { value: 0 };
+  const change = { value: 0 };
   let next: ReturnType<typeof dancer> | undefined;
   let nextPhoto: typeof photo | undefined;
   let disposed = false;
   const rig = costume(photo, clock);
   const dance = choreography(rig);
   ornaments(rig, clock);
-  ignite(rig.root, blaze, field, clock);
-  scene.add(rig.root, sparks(clock, blaze));
+  ignite(rig.root, blaze, change, field, spread, clock, false);
+  scene.add(rig.root, sparks(clock));
   const uniforms = {
     field: { value: field },
     portrait: { value: photo },
     clock,
-    blaze,
-    revealProgress,
   };
   const backdrop = new Mesh(
     new PlaneGeometry(34000, 18000),
@@ -179,20 +170,12 @@ export async function createStage(renderer: WebGLRenderer, compact: boolean) {
     }),
   );
   fire.position.y = 149;
-  const curtain = new Mesh(
-    new PlaneGeometry(920, 1100),
-    new ShaderMaterial({
-      uniforms,
-      vertexShader,
-      fragmentShader: noise + reveal,
-      transparent: true,
-      depthWrite: false,
-    }),
-  );
-  curtain.position.set(0, 550, 235);
-  curtain.renderOrder = 2;
-  scene.add(curtain);
   const matrix = new Matrix4();
+  const ankles = rig.root.children.filter((node) => node.name === 'ankle');
+  const feet = new Vector4(),
+    weight = new Vector2();
+  const back = new Vector3(),
+    lead = new Vector3();
   const water = new Mesh(
     new PlaneGeometry(20000, 20000),
     new ShaderMaterial({
@@ -201,8 +184,10 @@ export async function createStage(renderer: WebGLRenderer, compact: boolean) {
         field: { value: field },
         reflection: { value: target.texture },
         mirror: { value: matrix },
-        blaze,
         stepTime: { value: stepTime },
+        feet: { value: feet },
+        weight: { value: weight },
+        conversion: change,
       },
       transparent: true,
       vertexShader,
@@ -225,7 +210,7 @@ export async function createStage(renderer: WebGLRenderer, compact: boolean) {
       nextPhoto = texture;
       texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
       next = dancer(texture, clock);
-      ignite(next.root, blaze, field, clock);
+      ignite(next.root, blaze, change, field, spread, clock, true);
       scene.add(next.root);
       renderer.initTexture(texture);
       await renderer.compileAsync(next.root, camera);
@@ -233,20 +218,42 @@ export async function createStage(renderer: WebGLRenderer, compact: boolean) {
     warmup() {
       renderer.initTexture(photo);
       renderer.initTexture(field);
+      renderer.initTexture(spread);
       return renderer.compileAsync(scene, camera);
     },
     draw(view: ReturnType<typeof aerial>, time: number) {
       clock.value = time;
       const { aimX, aimY } = view;
       blaze.value = view.blaze;
-      revealProgress.value = view.reveal;
-      curtain.visible = view.blaze > 0;
-      rig.root.visible = !view.bharatanatyam;
-      if (rig.root.visible) dance(time);
+      change.value = view.change;
+      rig.root.visible = view.change < 1;
+      if (rig.root.visible) dance(time, view.match);
       if (next) {
-        next.root.visible = view.bharatanatyam;
-        if (next.root.visible) next.pose(time);
+        next.root.visible = view.change > 0;
+        if (next.root.visible) next.pose(time, view.match);
       }
+      // Track both sets of ankle pivots through the foot transfer. Use the
+      // same world positions for the contact shadow and the surface rings.
+      const a = ankles[0]!.position,
+        b = ankles[1]!.position;
+      let mix = 0;
+      if (next && next.root.visible) {
+        next.rear.getWorldPosition(back);
+        next.front.getWorldPosition(lead);
+        mix = Math.min(1, Math.max(0, (view.change - 0.41) / 0.24));
+        mix *= mix * (3 - 2 * mix);
+      }
+      const first = 1 - mix;
+      feet.set(
+        first * (a.x - 12) + mix * back.x,
+        first * (a.z + 15) + mix * back.z,
+        first * (b.x + 12) + mix * (lead.x + 18),
+        first * (b.z + 15) + mix * lead.z,
+      );
+      weight.set(
+        mix + first * Math.exp((44 - a.y) * 0.041),
+        mix + first * Math.exp((44 - b.y) * 0.041),
+      );
       camera.position.set(view.x, view.y, view.z);
       camera.lookAt(aimX, aimY, 0);
       camera.aspect = view.aspect;
@@ -281,6 +288,7 @@ export async function createStage(renderer: WebGLRenderer, compact: boolean) {
       materials.forEach((material) => material.dispose());
       photo.dispose();
       field.dispose();
+      spread.dispose();
       target.dispose();
     },
   };

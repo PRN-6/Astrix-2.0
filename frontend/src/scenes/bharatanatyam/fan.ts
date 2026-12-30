@@ -55,8 +55,8 @@ export function silkFan(photo: Texture) {
        float s=uv.x,u=max(0.,uv.y);
        cloth=uv;
        label=vec2((271.+position.x)/712.,1.-(338.-position.y)/772.);
-       float a=6.283185*(18.*s+.096*sin(7.*s)+.066*opening*u);
-       ridge=sin(a)+.23*sin(2.*a);
+       float a=6.283185*(16.*s+.32*sin(7.*s)+.094*cos(23.*s)+.095*opening*u);
+       ridge=sin(a)+.23*sin(2.*a)+.14*cos(3.*a+u);
        vec3 p=position;
        float fall=u*u;
        p.x+=opening*fall*(23.*s-4.);
@@ -71,22 +71,22 @@ export function silkFan(photo: Texture) {
      void main(){
        float s=cloth.x,u=cloth.y;
        vec3 sash=texture2D(photo,label,-.36).rgb;
-       // Sample intact silk radially, keeping the border at the same distance
-       // from the hem even as the right side opens above the raised knee.
-       float angle=.30+.68*s;
-       vec2 ray=vec2(sin(angle),cos(angle));
-       vec2 texel=vec2(270.,369.)+ray*(59.+136.*u);
-       vec3 silk=texture2D(photo,vec2(texel.x/712.,1.-texel.y/772.),-.35).rgb;
-       vec2 brocade=vec2(270.,369.)+ray*(234.+16.*fract(7.*u));
-       vec3 gold=texture2D(photo,vec2(brocade.x/712.,1.-brocade.y/772.),-.3).rgb;
-       float band=smoothstep(.813,.824,u)*(1.-smoothstep(.946,.957,u));
-       float piping=smoothstep(.80,.805,u)*(1.-smoothstep(.81,.815,u));
-       float trim=1.-smoothstep(.014,.019,abs(s-.505));
-       float thread=.86+.14*cos(390.*u);
-       vec3 zari=mix(vec3(.95,.46,.06),gold,.58)*thread;
-       float metal=max(trim,max(band,piping));
-       vec3 fabric=mix(silk,zari,metal)*(.88+.29*ridge);
-       fabric+=vec3(.24,.135,.035)*metal*pow(max(0.,ridge*.94),6.);
+       // Follow the original uneven silk pleats down from the belt. Inset
+       // the sample just inside the cut edge, away from water and ankles.
+       vec2 p=vec2(label.x*712.,(1.-label.y)*772.);
+       vec2 sampleAt=mix(p,vec2(281.,368.),.032+.063*smoothstep(.62,1.,u));
+       vec3 silk=texture2D(photo,vec2(sampleAt.x/712.,1.-sampleAt.y/772.),-.48).rgb;
+       float band=smoothstep(.754,.773,u)*(1.-smoothstep(.943,.96,u));
+       float piping=1.-smoothstep(.003,.01,min(abs(u-.775),abs(u-.947)));
+       float notch=abs(fract(s*32.)-.5);
+       float weave=.9+.065*cos(287.*u)+.035*sin(419.*s);
+       float floral=pow(max(0.,sin(161.*u+cos(201.*s)*2.)),3.);
+       vec3 zari=mix(vec3(.65,.2,.036),vec3(1.,.64,.19),.33+.31*floral+.24*notch);
+       float shade=.88+.205*ridge;
+       vec3 fabric=mix(silk,zari*weave,.75*band);
+       fabric=mix(fabric,vec3(1.,.68,.28),piping*.82)*shade;
+       float metal=max(band,smoothstep(.34,.76,silk.g));
+       fabric+=vec3(.34,.21,.081)*metal*pow(max(0.,ridge*.83),5.);
        vec3 color=mix(sash,fabric,smoothstep(.016,.21,u));
        gl_FragColor=vec4(color,1.);
      }`,

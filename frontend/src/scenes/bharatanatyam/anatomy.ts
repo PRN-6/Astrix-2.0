@@ -31,11 +31,16 @@ export function anatomy() {
     weights: number[] = [];
   // Smooth the outline and the weights together. Each ring shares its vertices
   // with both neighbours, including across the elbows, wrists and ankles.
-  function surface(chain: Bone[], rows: Section[], thickness = 0.82) {
-    const ring = 32;
+  function surface(
+    chain: Bone[],
+    rows: Section[],
+    thickness = 0.82,
+    relief?: (x: number, y: number) => number,
+  ) {
+    const ring = relief ? 72 : 32;
     const joints = chain.map((bone) => bones.indexOf(bone));
     const offset = positions.length / 3;
-    const steps = 4;
+    const steps = relief ? 9 : 4;
     for (let i = 0; i <= (rows.length - 1) * steps; i++) {
       const k = Math.floor(i / steps),
         t = i / steps - k;
@@ -61,10 +66,12 @@ export function anatomy() {
         const fraction = 0.5 + 0.5 * Math.sin(theta);
         const px = x + dx * fraction,
           py = y + dy * fraction;
+        const front = Math.cos(theta);
+        const detail = relief && front > 0 ? relief(px, py) * Math.min(1, front * 2) : 0;
         positions.push(
           px - 326,
           701 - py,
-          z + 0.5 * thickness * Math.hypot(dx, dy) * Math.cos(theta),
+          z + 0.5 * thickness * Math.hypot(dx, dy) * front + detail,
         );
         uv.push(px / 712, 1 - py / 772);
         links.push(joints[first]!, joints[first + 1] ?? 0, 0, 0);

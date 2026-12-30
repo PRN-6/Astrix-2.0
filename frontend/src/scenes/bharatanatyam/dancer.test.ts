@@ -1,6 +1,7 @@
 import { Texture, Vector3 } from 'three';
 import { expect, it } from 'vitest';
 import { dancer } from './dancer';
+import { hem, silkFan } from './fan';
 
 it('moves the articulated dancer through a continuous 7.4-second phrase', () => {
   const rig = dancer(new Texture(), { value: 0 });
@@ -34,4 +35,21 @@ it('blends through the wrists, elbows and ankles and keeps the front foot plante
     expect(point.y).toBeLessThan(0);
     expect(point.y).toBeGreaterThan(-12);
   }
+});
+it('keeps the trim on a single continuous hem without a dropped center panel', () => {
+  const { fan } = silkFan(new Texture());
+  const { position, uv } = fan.geometry.attributes;
+  let count = 0,
+    previousX = -Infinity;
+  for (let i = 0; i < position!.count; i++) {
+    if (uv!.getY(i) !== 1) continue;
+    const [x, y] = hem(uv!.getX(i));
+    expect(position!.getX(i) + 271).toBeCloseTo(x, 3);
+    expect(position!.getY(i)).toBeCloseTo(338 - y, 3);
+    expect(x).toBeGreaterThan(previousX);
+    expect(y).toBeLessThan(645);
+    previousX = x;
+    count++;
+  }
+  expect(count).toBeGreaterThan(100);
 });

@@ -6,10 +6,11 @@ import {
   Vector3,
   ShaderMaterial,
 } from 'three';
+import { makeFoot } from './foot';
 import type { costume } from './costume';
 
 // Cross sections down the leg. Width, depth and the source swatch on the
-// embroidered trousers, ankle bells and foot are independent of bone length.
+// embroidered trousers, and ankle bells are independent of bone length.
 type Section = [number, number, number, number, number, number];
 // Round each bend in the cloth while keeping the embroidery attached
 // to the same cross sections. Hold the first and last rings at the seams.
@@ -30,8 +31,8 @@ function garment(parent: Group, material: ShaderMaterial, rows: Section[]) {
   const p: number[] = [],
     uv: number[] = [],
     idx: number[] = [];
-  if (material.defines.TROUSERS) rows = soften(soften(rows));
-  const segments = material.defines.TROUSERS ? 96 : 36;
+  rows = soften(soften(rows));
+  const segments = 96;
   for (const [row, [t, rx, rz, l, r, y]] of rows.entries()) {
     for (let j = 0; j <= segments; j++) {
       const a = (2 * Math.PI * j) / segments;
@@ -76,18 +77,8 @@ function leg(parent: Group, material: ShaderMaterial, trousers: ShaderMaterial, 
     [0.92, 19, 23, 834, 871, 725],
     [1, 15, 16, 840, 872, 731],
   ]);
-  const foot = garment(parent, material, [
-    [-24, 17, 18, 835, 870, 722],
-    [-17, 25, 26, 833, 877, 730],
-    [-7, 27, 25, 833, 880, 740],
-    [3, 23, 23, 835, 880, 750],
-    [11, 17, 18, 843, 875, 756],
-    [28, 18, 27, 846, 881, 766],
-    [39, 21, 37, 848, 882, 778],
-    [44, 18, 36, 850, 882, 781],
-    [45, 0, 0, 860, 861, 781],
-  ]);
-  foot.name = 'ankle';
+  const foot = makeFoot(side, material);
+  parent.add(foot);
   const hip = new Vector3(),
     knee = new Vector3(),
     axis = new Vector3(),
@@ -99,13 +90,13 @@ function leg(parent: Group, material: ShaderMaterial, trousers: ShaderMaterial, 
     mesh.scale.y = direction.length();
     mesh.quaternion.setFromUnitVectors(down, direction.normalize());
   }
-  return (waist: Group, raise: number, swing: number) => {
+  return (waist: Group, raise: number, swing: number, plant: number) => {
     hip
       .set(38 * side, -27, -26)
       .applyQuaternion(waist.quaternion)
       .add(waist.position);
-    foot.position.set(side * (60 + raise * 34), 44 + raise * 151, raise * 123);
-    foot.rotation.set(0.39 * raise, 0.55 * side, -side * raise * 0.57);
+    foot.position.set(side * (60 - 29 * plant + raise * 34), 44 + raise * 151, raise * 123);
+    foot.rotation.set(0.54 * raise, side * (0.69 - 0.48 * raise), -side * raise * 0.32);
     // Solve the knee against the planted ankle. The pole steers the knee
     // outwards when crouching and forwards as the leg comes up.
     axis.subVectors(foot.position, hip);
@@ -117,8 +108,8 @@ function leg(parent: Group, material: ShaderMaterial, trousers: ShaderMaterial, 
       .copy(hip)
       .addScaledVector(axis, half)
       .addScaledVector(pole, Math.sqrt(Math.max(0, 143 ** 2 - half ** 2)));
-    thigh.scale.x = thigh.scale.z = 0.69 + 0.11 * raise;
-    shin.scale.x = shin.scale.z = 0.8;
+    thigh.scale.x = thigh.scale.z = 0.68 + 0.085 * raise;
+    shin.scale.x = shin.scale.z = 0.77;
     place(thigh, hip, knee);
     place(shin, knee, foot.position);
   };
@@ -154,7 +145,7 @@ export function choreography(rig: ReturnType<typeof costume>) {
   });
   const leftLeg = leg(root, material, trousers, -1),
     rightLeg = leg(root, material, trousers, 1);
-  return (time: number) => {
+  return (time: number, match = 0) => {
     const { side, phase, high, lift, turn, pulse } = rhythm(time);
     const sweep = Math.cos((time / stepTime + 0.12) * Math.PI);
     const flick = Math.sin(phase * 4 * Math.PI);
@@ -178,15 +169,39 @@ export function choreography(rig: ReturnType<typeof costume>) {
     );
     waist.rotation.set(0.045 * settle, 0, 0.105 * side * high - 0.07);
     chest.rotation.set(0.04 * turn + 0.018 * breath, 0, 0.08 * turn - 0.035);
-    head.rotation.set(0.05 * pulse, 0, -0.13 * side * high + 0.07 * turn);
+    head.rotation.set(
+      0.043 * pulse + 0.024 * trail,
+      0,
+      -0.13 * side * high + 0.07 * turn + 0.031 * trail,
+    );
     left.rotation.set(0.11 * sweep, 0.12 + 0.13 * sweep, -0.55 + 0.53 * turn + 0.19 * flick);
     right.rotation.set(-0.13 * sweep, -0.11 + 0.17 * sweep, -0.49 + 0.47 * turn - 0.18 * flick);
     elbowL.rotation.set(0, 0.31 * settle, -0.68 * settle + 0.15 * flick);
     elbowR.rotation.set(0, -0.36 * settle, 0.75 * settle - 0.16 * flick);
     wristL.rotation.set(0.11 * breath, 0.21 * trail, -0.22 + 0.31 * trail);
-    wristR.rotation.set(-0.13 * breath, -0.25 * trail, 0.14 + 0.29 * trail);
+    wristR.rotation.set(-0.13 * breath, -0.25 * trail, 0.14 + 0.29 * trail + 0.07 * breath);
     skirt.rotation.set(-0.06 * high + 0.03 * trail, 0, -0.08 * turn + 0.031 * trail);
-    leftLeg(waist, side === -1 ? lift : 0, sweep);
-    rightLeg(waist, side === 1 ? lift : 0, sweep);
+    // Settle into a raised-hand step while the fabric burns. The neck,
+    // crown and shoulder pivots always keep their original proportions.
+    const free = 1 - match;
+    // Finish the step before the incoming ankles can emerge at the waterline.
+    const plant = ease(match / 0.36);
+    if (match > 0) {
+      waist.position.x = free * waist.position.x - 12 * match;
+      waist.position.y = free * waist.position.y + (312 + 2 * breath) * match;
+      waist.rotation.z = free * waist.rotation.z - 0.035 * match;
+      chest.rotation.z = free * chest.rotation.z + 0.045 * match;
+      head.rotation.z = free * head.rotation.z + 0.037 * breath * match;
+      left.rotation.z = free * left.rotation.z + (-1.015 + 0.03 * breath) * match;
+      elbowL.rotation.z = free * elbowL.rotation.z - 0.79 * match;
+      wristL.rotation.z = free * wristL.rotation.z - 0.18 * match;
+      right.rotation.z = free * right.rotation.z - 0.908 * match;
+      elbowR.rotation.z = free * elbowR.rotation.z + (0.17 + 0.027 * breath) * match;
+      wristR.rotation.z = free * wristR.rotation.z + 0.29 * match;
+      skirt.rotation.z *= free;
+      rig.cloth.multiplyScalar(1 - plant);
+    }
+    leftLeg(waist, side === -1 ? lift * (1 - plant) : 0, sweep * free, plant);
+    rightLeg(waist, side === 1 ? lift * (1 - plant) : 0, sweep * free, plant);
   };
 }

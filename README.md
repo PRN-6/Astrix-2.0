@@ -7,8 +7,8 @@ Second Edition · 2027 · **AJ Institute of Engineering and Technology**
 - **TATVA** — Technical Events
 - **Theme:** Ancient Indian Culture and Civilization × Cinematic 3D × Modern Digital Experience
 
-> **Project Status:** **Phase 0 — Project Foundation** (plus standalone **Earth-to-Yakshagana & Bharatanatyam** & moonlit **Hampi** 3D prototypes at `/`, `/earth`, and `/hampi`; the Phase 0 health dashboard is at `/foundation`)  
-> The monorepo architecture, tooling, TypeScript configuration, security baselines, tests, and documentation are initialized. A 21-second Earth-to-Yakshagana and Bharatanatyam WebGL 2 flight (`/` and `/earth`) and a moonlit Virupaksha Hampi riverfront view (`/hampi`) are implemented as standalone frontend prototypes independent of the backend. Full event APIs, registrations, manual payment uploads, Brevo email automation, QR check-in, certificates, and the admin dashboard will be built across Phases 3–9.
+> **Project Status:** **Phase 0 — Project Foundation** (plus standalone **Earth-to-Yakshagana & Bharatanatyam** & moonlit **Hampi** 3D prototypes at `/`, `/earth`, `/hampi`, and festival info pages at `/events`, `/team`, `/about`, `/faq`; the Phase 0 health dashboard is at `/foundation`)  
+> The monorepo architecture, tooling, TypeScript configuration, security baselines, tests, and documentation are initialized. A 21-second Earth-to-Yakshagana and Bharatanatyam WebGL 2 flight (`/` and `/earth`), a moonlit Virupaksha Hampi riverfront view (`/hampi`), and lazy-loaded festival pages (`/events`, `/team`, `/about`, `/faq` with division practice warm-ups) are implemented as standalone frontend prototypes independent of the backend. Full event APIs, registrations, manual payment uploads, Brevo email automation, QR check-in, certificates, and the admin dashboard will be built across Phases 3–9.
 
 ---
 
@@ -69,6 +69,7 @@ _(On PowerShell, replace `cp` with `Copy-Item`, e.g., `Copy-Item backend/.env.ex
 - **Frontend — Earth-to-Yakshagana & Bharatanatyam Flight:** `http://localhost:5173/` (scroll-controlled 21-second flight from Earth through volumetric clouds over coastal Karnataka to live Yakshagana/`TATVA` and Bharatanatyam/`ASTRA` performances on water; independent of the backend API)
 - **Frontend — Moonlit Hampi Riverfront:** `http://localhost:5173/hampi` (2-stop night view of Virupaksha Temple)
 - **Frontend — Earth Timeline View:** `http://localhost:5173/earth` (includes seek slider)
+- **Frontend — Festival Pages:** `http://localhost:5173/events` (`?division=astra` / `?division=tatva` / `?division=cultural` — interactive 7-card `EventDeck` carousel with `Coming Soon` track placeholders), `/team`, `/about`, `/faq` (lazy-loaded HTML pages independent of WebGL and the backend API; includes client-only `ASTRA`/`TATVA` practice warm-ups)
 - **Frontend — Phase 0 Status & Health Dashboard:** `http://localhost:5173/foundation`
 - **Backend Health API:** `http://localhost:5000/api/health`
 

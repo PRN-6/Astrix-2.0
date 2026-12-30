@@ -77,25 +77,26 @@ describe('Earth to Yakshagana and Bharatanatyam', () => {
     }
   });
   it.each([0.46, 1, 1.78, 2.4])(
-    'holds the shot and swaps performers only behind full flame at aspect %s',
+    'holds the shot and transfers the silhouette between matched poses at aspect %s',
     (aspect) => {
       const start = aerial(firstStage, aspect);
       let prev = start;
       expect(start.blaze).toBe(0);
-      expect(start.bharatanatyam).toBe(false);
+      expect(start.change).toBe(0);
+      expect(start.match).toBe(0);
       for (let i = 1; i <= (endTime - firstStage) * 60; i++) {
         const v = aerial(firstStage + i / 60, aspect);
         for (const key of ['x', 'y', 'z', 'aimX', 'aimY', 'fov'] as const)
           expect(v[key]).toBe(start[key]);
-        if (v.bharatanatyam !== prev.bharatanatyam) {
-          expect(v.blaze).toBe(1);
-          expect(prev.blaze).toBe(1);
-        }
-        expect(Math.abs(v.blaze - prev.blaze)).toBeLessThan(0.01);
+        expect(v.change).toBeCloseTo(i / ((endTime - firstStage) * 60), 6);
+        if (v.change >= 0.29 && v.change <= 0.81) expect(v.match).toBe(1);
+        if (v.change >= 0.09 && v.change <= 0.91) expect(v.blaze).toBe(1);
+        expect(Math.abs(v.blaze - prev.blaze)).toBeLessThan(0.05);
         expect(v.reveal).toBeGreaterThanOrEqual(prev.reveal);
         prev = v;
       }
-      expect(prev.bharatanatyam).toBe(true);
+      expect(prev.change).toBe(1);
+      expect(prev.match).toBe(0);
       expect(prev.blaze).toBe(0);
     },
   );

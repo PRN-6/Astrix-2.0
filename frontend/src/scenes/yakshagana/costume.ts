@@ -1,4 +1,7 @@
 import { DoubleSide, ShaderMaterial, type Texture } from 'three';
+import light from '../performer/light.glsl?raw';
+import { faceRelief } from '../performer/face';
+import { hand } from './hands';
 import { createRig } from './rig';
 import { makeSkirt } from './skirt';
 
@@ -12,6 +15,8 @@ export function costume(map: Texture, clock: { value: number }) {
      #ifdef TROUSERS
        uniform float clock;
        varying float folds;
+       varying vec3 fabric;
+       varying vec3 drape;
      #endif
      void main(){
        label=uv;
@@ -24,38 +29,65 @@ export function costume(map: Texture, clock: { value: number }) {
          float creases=11.*a+3.6*p.y+.7*sin(4.*a+5.*p.y)+.28*flutter;
          folds=fullness*(sin(creases)+.45*cos(17.*a-4.*p.y)+.23*sin(6.*a+18.*p.y));
          p.xz*=1.+.062*folds;
-         p.y+=fullness*(.017*folds+.021*flutter);
+         p.y+=fullness*(.013*folds+.015*flutter);
+         fabric=vec3(sin(a),cos(a),-position.y);
+         drape=(modelViewMatrix*vec4(p,1.)).xyz;
        #endif
        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
      }`,
     fragmentShader: `
+     ${light}
      varying vec2 label;
      varying vec3 n;
      uniform sampler2D portrait;
      uniform float clock;
      #ifdef TROUSERS
        varying float folds;
+       varying vec3 fabric;
+       varying vec3 drape;
      #endif
      void main(){
        vec3 c=texture2D(portrait,label,-.32).rgb;
        vec3 soft=texture2D(portrait,label,1.25).rgb;
        c+=.27*(c-soft);
-       float edge=pow(1.-abs(normalize(n).z),3.);
-       float gold=smoothstep(.45,1.,c.g)*smoothstep(.75,1.,c.r);
-       float glint=pow(max(0.,sin(76.*label.y+clock*4.+7.*n.x)),14.);
-       c*=vec3(1.06,1.04,1.01)+.022*sin(clock*8.+n.x*3.);
+       vec2 px=vec2(label.x*1672.,(1.-label.y)*941.);
        #ifdef TROUSERS
-         vec3 N=normalize(n);
-         float diffuse=max(0.,dot(N,normalize(vec3(.36,-.55,.8))));
-         c*=.84+.19*diffuse+.13*folds;
-         c+=vec3(1.,.43,.09)*(.19*edge+.09*gold*glint);
+         // The red silk and its paired gold cords wrap around the actual
+         // thigh and shin instead of stretching a photographed seam.
+         float shin=step(580.,px.y);
+         float a=atan(fabric.x,fabric.y+.0001);
+         float v=fabric.z-.008*folds+.024*sin(3.*a+fabric.z*4.);
+         float start=mix(.825,.53,shin);
+         float red=smoothstep(start-.017,start+.017,v);
+         float border=min(abs(v-start-.045),abs(v-start-.141));
+         float cord=1.-smoothstep(.006,.017,border);
+         float leaf=pow(abs(sin(27.*a+4.*v)),4.)*(1.-smoothstep(.011,.047,abs(v-start-.092)));
+         vec3 madder=vec3(.535,.022,.009);
+         vec3 yellow=vec3(.99,.502,.048);
+         vec3 dyed=mix(yellow,madder,red)*(.59+.43*c.r+.21*(c.g-.4));
+         float thread=clamp(.79*cord+.54*leaf,0.,1.);
+         dyed=mix(dyed,vec3(1.,.705,.19),thread);
+         vec3 silkNormal=normalize(cross(dFdx(drape),dFdy(drape)));
+         float gloss=pow(max(0.,dot(silkNormal,normalize(vec3(.29,.16,1.)))),8.);
+         float valley=.93+.195*folds+.08*sin(a*19.+6.*v)+.035*cos(a*47.-13.*v);
+         c=firelight(dyed,silkNormal,clock,px,.46)*valley;
+         c+=vec3(1.,.68,.29)*gloss*(.105+.3*thread);
        #else
-         c+=vec3(1.,.54,.11)*(.17*edge+.49*gold*glint);
+         bool face=px.x>789.&&px.x<848.&&px.y>222.&&px.y<303.;
+         bool arm=px.x<697.||px.x>977.;
+         float skin=face||arm||px.y>748.?1.:0.;
+         if(px.y>750.) c=mix(c,vec3(.75,.277,.095),.58);
+         c=firelight(c,n,clock,px,skin);
+         if(face){
+           float close=blink(clock);
+           c=eyelid(c,px-vec2(808.,251.),-.1,close,vec3(.86,.39,.12));
+           c=eyelid(c,px-vec2(834.,248.),-.1,close,vec3(.84,.36,.1));
+         }
        #endif
        gl_FragColor=vec4(c,1.);
      }`,
   });
-  const { root, pivot, body, hand } = createRig(material, 1672, 941, 836, 790);
+  const { root, pivot, body } = createRig(material, 1672, 941, 836, 790);
   const reverse = new ShaderMaterial({
     uniforms: material.uniforms,
     side: DoubleSide,
@@ -149,6 +181,7 @@ export function costume(map: Texture, clock: { value: number }) {
     0.85,
     12,
     reverse,
+    faceRelief(825, 261, -0.105),
   );
   const left = pivot(chest, 777, 348, -6);
   body(
@@ -178,13 +211,7 @@ export function costume(map: Texture, clock: { value: number }) {
     0.97,
   );
   const wristL = pivot(elbowL, 628, 440);
-  hand(
-    wristL,
-    [
-      633, 448, 617, 451, 596, 444, 578, 436, 565, 421, 568, 418, 582, 428, 571, 410, 575, 408, 591,
-      425, 582, 409, 586, 407, 602, 426, 620, 432, 628, 428,
-    ],
-  );
+  hand(wristL, material, false);
   const right = pivot(chest, 893, 317, -8);
   body(
     right,
@@ -213,13 +240,7 @@ export function costume(map: Texture, clock: { value: number }) {
     0.94,
   );
   const wristR = pivot(elbowR, 1048, 244);
-  hand(
-    wristR,
-    [
-      1041, 238, 1052, 226, 1059, 211, 1057, 190, 1061, 189, 1067, 208, 1071, 203, 1074, 207, 1069,
-      226, 1075, 247, 1085, 259, 1082, 263, 1069, 254, 1061, 250, 1051, 252,
-    ],
-  );
+  hand(wristR, material, true);
 
   const skirt = pivot(waist, 842, 472);
   const { mesh, cloth } = makeSkirt(map, clock);

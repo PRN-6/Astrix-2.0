@@ -3,12 +3,11 @@ import {
   Float32BufferAttribute,
   Group,
   Mesh,
-  Shape,
-  ShapeGeometry,
+  CatmullRomCurve3,
   Vector3,
   type ShaderMaterial,
 } from 'three';
-type Band = [number, number, number, number, number?];
+type Band = [number, number, number, number];
 // Build elliptical sections around photo landmarks. Each joint keeps its
 // own local frame so parent rotations carry the entire chain with them.
 export function createRig(
@@ -29,29 +28,42 @@ export function createRig(
     parent.add(bone);
     return bone;
   }
-  function body(bone: Group, bands: Band[], depth: number, z = 0, rear?: ShaderMaterial) {
+  function body(
+    bone: Group,
+    bands: Band[],
+    depth: number,
+    z = 0,
+    rear?: ShaderMaterial,
+    relief?: (x: number, y: number) => number,
+  ) {
     const positions: number[] = [],
       tex: number[] = [],
       indices: number[] = [],
       reverseIndices: number[] = [];
     const base: Vector3 = bone.userData.origin;
-    const slices = 40;
-    for (const [j, [x, y, r, b, d]] of bands.entries()) {
-      for (let i = 0; i <= slices; i++) {
+    // Fit each side separately, preserving the landmarks for texture sampling.
+    const left = new CatmullRomCurve3(bands.map(([x, y]) => new Vector3(x, y, 0)));
+    const right = new CatmullRomCurve3(bands.map(([, , x, y]) => new Vector3(x, y, 0)));
+    const slices = relief ? 88 : 40;
+    const rows = (bands.length - 1) * (relief ? 10 : 4);
+    for (let j = 0; j <= rows; j++) {
+      const a = left.getPoint(j / rows),
+        b = right.getPoint(j / rows);
+      const radius = Math.max(0.1, a.distanceTo(b) * depth * 0.5);
+      for (let i = 0; i < slices; i++) {
         const angle = (i * 2 * Math.PI) / slices;
-        const a = 0.5 + 0.5 * Math.sin(angle);
-        const radius = d ?? Math.hypot(r - x, b - y) * depth * 0.5;
-        positions.push(
-          x + (r - x) * a - base.x,
-          base.y - y - (b - y) * a,
-          z - base.z + radius * Math.cos(angle),
-        );
-        const s = a;
-        tex.push((x + (r - x) * s) / width, 1 - (y + (b - y) * s) / height);
-        if (j && i) {
-          const k = j * (slices + 1) + i;
-          const batch = rear && i > slices / 4 && i <= (3 * slices) / 4 ? reverseIndices : indices;
-          batch.push(k - slices - 2, k - 1, k, k, k - slices - 1, k - slices - 2);
+        const u = 0.5 + 0.5 * Math.sin(angle);
+        const px = a.x + (b.x - a.x) * u,
+          py = a.y + (b.y - a.y) * u;
+        const front = Math.cos(angle);
+        const detail = relief && front > 0 ? relief(px, py) * Math.min(1, front * 2) : 0;
+        positions.push(px - base.x, base.y - py, z - base.z + radius * front + detail);
+        tex.push(px / width, 1 - py / height);
+        if (j) {
+          const k = j * slices + i,
+            l = j * slices + ((i + 1) % slices);
+          const batch = rear && i >= slices / 4 && i < (3 * slices) / 4 ? reverseIndices : indices;
+          batch.push(k - slices, k, l, l, l - slices, k - slices);
         }
       }
     }
@@ -68,25 +80,5 @@ export function createRig(
     geometry.computeVertexNormals();
     bone.add(new Mesh(geometry, rear ? [material, rear] : material));
   }
-  function hand(bone: Group, points: number[]) {
-    const path = new Shape();
-    const base: Vector3 = bone.userData.origin;
-    for (let j = 0; j < points.length; j += 2) {
-      const x = points[j]! - base.x,
-        y = base.y - points[j + 1]!;
-      if (!j) path.moveTo(x, y);
-      else path.lineTo(x, y);
-    }
-    const geo = new ShapeGeometry(path);
-    const p = geo.getAttribute('position');
-    const uv = geo.getAttribute('uv');
-    for (let i = 0; i < p.count; i++) {
-      uv.setXY(i, (base.x + p.getX(i)) / width, 1 - (base.y - p.getY(i)) / height);
-      p.setZ(i, Math.sin(p.getX(i) * 0.04) * 4);
-    }
-    geo.computeVertexNormals();
-    bone.add(new Mesh(geo, material));
-  }
-
-  return { root, pivot, body, hand };
+  return { root, pivot, body };
 }

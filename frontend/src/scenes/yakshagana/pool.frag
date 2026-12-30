@@ -1,7 +1,9 @@
 uniform sampler2D reflection;
 uniform float clock;
 uniform float stepTime;
-uniform float blaze;
+uniform vec4 feet;
+uniform vec2 weight;
+uniform float conversion;
 uniform mat4 mirror;
 varying vec3 pos;
 float wake(vec2 p,float age){
@@ -12,7 +14,7 @@ float wake(vec2 p,float age){
 }
 float stamp(vec2 p,float side,float phase){
    float age=mod(clock+stepTime*(phase+.32),stepTime*2.);
-  return wake(p-vec2(60.*side,0.),age);
+  return wake(p-vec2(72.*side,15.),age);
 }
 void main(){
   vec2 p=pos.xz;
@@ -23,6 +25,11 @@ void main(){
   float t=clock;
   float ripples=stamp(p,1.,-.63)+stamp(p,-1.,.37)
               +.62*(stamp(p,1.,-.88)+stamp(p,-1.,.12));
+  float next=smoothstep(.0,.22,conversion);
+  vec2 offsetA=p-feet.xy, offsetB=p-feet.zw;
+  float nearA=length(offsetA*vec2(1.18,.82)), nearB=length(offsetB*vec2(1.12,.79));
+  float danceWake=wake(offsetA,mod(clock+1.85,3.7))+.56*wake(offsetB,mod(clock,3.7));
+  ripples=ripples*(1.-next)+danceWake*smoothstep(.76,1.,conversion);
   vec2 q=p*vec2(.026,.047);
   float a=noise(q*.42+vec2(.31*t,.52*t));
   float b=noise(q+vec2(a*2.,-.8*t));
@@ -43,12 +50,13 @@ void main(){
   float pin=pow(max(0.,1.-abs(wave+.27-.13*capillary)),45.);
   color+=vec3(1.,.72,.31)*pin*(.22+abs(ripples)+.75*exp(-.004*ring));
   color+=vec3(.9,.53,.19)*gleam*pow(max(0.,a),4.);
+  float contact=max(weight.x*exp(-nearA*nearA*.00055),weight.y*exp(-nearB*nearB*.00055));
+  float meniscus=max(weight.x*exp(-abs(nearA-31.-4.*wave)*.19),weight.y*exp(-abs(nearB-33.-4.*wave)*.19));
+  color*=1.-.67*contact;
+  color+=vec3(1.,.53,.18)*meniscus*(.08+.72*pin+.3*capillary);
   float distant=smoothstep(1050.,2450.,r);
   float overhead=smoothstep(530.,1390.,cameraPosition.y);
   color*=1.-.86*distant;
-  color+=vec3(1.,.26,.024)*blaze*exp(-r*.0028)*(.19+.74*gleam);
-  float flare=exp(-abs(p.x)*.0034)*exp(-abs(p.y-245.)*.0018);
-  color+=blaze*flare*vec3(1.,.46,.043)*(.52+1.48*gleam+.84*pin);
   float alpha=(1.-distant*(1.-overhead))*(1.-smoothstep(2400.,4100.,r));
   gl_FragColor=vec4(color,alpha);
 }

@@ -42,7 +42,7 @@ export function advance(time: number, target: number, dt: number) {
   const inside =
     ease(time, approachStart - 0.6, approachStart + 0.6) *
     (1 - ease(time, duration - 0.6, duration + 0.6));
-  const limit = dt * (7.5 - 3.9 * inside - 4.35 * ease(time, firstStage - 0.65, firstStage + 0.35));
+  const limit = dt * (7.5 - 3.9 * inside - 5.15 * ease(time, firstStage - 0.65, firstStage + 0.35));
   return time + Math.min(limit, Math.max(-limit, approach(time, target, dt) - time));
 }
 
@@ -78,8 +78,11 @@ export function aerial(time: number, aspect: number) {
   const u = ease(time, entry, firstStage);
   const progress = (time - firstStage) / (endTime - firstStage);
   const reveal = ease(progress, 0, 1);
-  // Fully cover the costume on both sides of the swap, even on a fast scroll.
-  const blaze = ease(progress, 0, 0.47) * (1 - ease(progress, 0.53, 1));
+  // Settle the stance as the first skirt patches catch. Resume the next
+  // step after the separate fires meet on the crown.
+  const match = ease(progress, 0, 0.29) * (1 - ease(progress, 0.815, 1));
+  const change = Math.max(0, Math.min(1, progress));
+  const blaze = ease(change, 0, 0.09) * (1 - ease(change, 0.91, 1));
   const portrait = 1 - ease(aspect, 0.52, 1.1);
   const frame = Math.max(1000, 810 / aspect);
   return {
@@ -90,7 +93,8 @@ export function aerial(time: number, aspect: number) {
     aimY: 210 + 119 * u - 33 * portrait,
     reveal,
     blaze,
-    bharatanatyam: time >= changeover,
+    match,
+    change,
     aspect,
     fov: (2 * Math.atan(frame / 8400) * 180) / Math.PI + 9 * (1 - u),
   };
