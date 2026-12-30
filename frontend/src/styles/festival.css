@@ -903,10 +903,27 @@ details[open] .fest-toggle::after {
   margin-top: 24px;
 }
 
+.festival:has(.division-deck-page) {
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
+.festival:has(.division-deck-page) .fest-content {
+  padding: clamp(16px, 3vh, 32px) 0;
+  align-items: center;
+}
+
+.festival:has(.division-deck-page) .fest-footer {
+  display: none;
+}
+
 .division-deck-page {
   display: flex;
   flex-direction: column;
-  gap: clamp(18px, 3vh, 30px);
+  justify-content: center;
+  gap: clamp(12px, 2.4vh, 26px);
+  max-height: 100%;
 }
 
 .deck-topbar {
@@ -982,9 +999,9 @@ details[open] .fest-toggle::after {
 }
 
 .event-deck-stage {
-  --card-w: clamp(232px, 22vw, 326px);
+  --card-w: min(22vw, 318px, 36dvh);
   position: relative;
-  height: calc(var(--card-w) * 1.483 + 24px);
+  height: calc(var(--card-w) * 1.483 + 16px);
   display: grid;
   place-items: center;
   margin-inline: auto;
@@ -1278,7 +1295,7 @@ details[open] .fest-toggle::after {
 
 @media (max-width: 1024px) {
   .event-deck-stage {
-    --card-w: clamp(220px, 28vw, 290px);
+    --card-w: min(28vw, 290px, 34dvh);
   }
   .deck-card[data-offset='-3'],
   .deck-card[data-offset='3'] {
@@ -1288,32 +1305,93 @@ details[open] .fest-toggle::after {
 }
 
 @media (max-width: 740px) {
+  .festival:has(.division-deck-page) .fest-content {
+    padding: max(18px, env(safe-area-inset-top)) 0 max(20px, env(safe-area-inset-bottom));
+    align-items: stretch;
+  }
+  .division-deck-page {
+    height: 100%;
+    justify-content: flex-start;
+    gap: 14px;
+  }
+  .deck-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .deck-topbar .fest-text-link {
+    align-self: flex-start;
+  }
+  .deck-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: 6px;
+  }
+  .deck-tabs a {
+    padding: 10px 6px;
+    text-align: center;
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+  }
+  .deck-heading {
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .deck-heading h1 {
+    font-size: clamp(25px, 7.1vw, 34px);
+    line-height: 1.08;
+    white-space: nowrap;
+  }
+  .event-deck-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0;
+  }
   .event-deck-stage {
-    --card-w: clamp(210px, 60vw, 270px);
+    --card-w: min(64vw, 286px, 38dvh);
+    height: calc(var(--card-w) * 1.483 + 12px);
   }
   .deck-card[data-offset='-1'] {
-    transform: translateX(-44%) scale(0.84);
+    transform: translateX(-36%) scale(0.84);
   }
   .deck-card[data-offset='1'] {
-    transform: translateX(44%) scale(0.84);
+    transform: translateX(36%) scale(0.84);
   }
   .deck-card[data-offset='-2'] {
-    transform: translateX(-78%) scale(0.72);
-    opacity: 0.72;
+    transform: translateX(-62%) scale(0.72);
+    opacity: 0.52;
   }
   .deck-card[data-offset='2'] {
-    transform: translateX(78%) scale(0.72);
-    opacity: 0.72;
+    transform: translateX(62%) scale(0.72);
+    opacity: 0.52;
+  }
+  .deck-card-badge {
+    top: 18px;
+    padding: 3px 8px;
+    font-size: 8px;
+    letter-spacing: 0.16em;
+  }
+  .deck-card-caption {
+    padding: 0 16px 22px;
+    gap: 4px;
   }
   .deck-card-title {
-    font-size: 28px;
+    font-size: 27px;
   }
   .deck-card-sub {
     font-size: 9px;
     letter-spacing: 0.12em;
   }
-  .deck-topbar {
-    flex-direction: column;
-    align-items: flex-start;
+  .event-deck-controls {
+    gap: 20px;
+    margin-top: 14px;
+  }
+  .deck-nav-btn {
+    width: 44px;
+    height: 44px;
   }
 }

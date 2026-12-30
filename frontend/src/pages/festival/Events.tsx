@@ -1,8 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { BRAND, type EventCategory } from '@astrix/shared';
-import { AstraEmblem, TatvaLotus } from '../../components/DivisionMarks';
-import { ArrowIcon, Mandala } from './Ornaments';
-import { Warmup } from './Warmup';
+import { ArrowIcon } from './Ornaments';
 import { EventDeck, type DeckEventCard } from './EventDeck';
 
 type DivisionSlug = 'astra' | 'tatva' | 'cultural';
@@ -233,32 +231,6 @@ const DIVISION_TABS: readonly { slug: DivisionSlug; label: string }[] = [
   { slug: 'cultural', label: 'Cultural' },
 ];
 
-const divisions = {
-  TATVA: { image: '/images/yakshagana.png', Mark: TatvaLotus },
-  ASTRA: { image: '/images/astra-temple.png', Mark: AstraEmblem },
-};
-
-function Poster({ name }: { name: EventCategory }) {
-  const { image, Mark } = divisions[name];
-  return (
-    <Link
-      to={'/events?division=' + name.toLowerCase()}
-      className="division-poster"
-      data-division={name}
-    >
-      <img className="division-image" src={image} alt="" decoding="async" />
-      <span className="division-brand">
-        <Mark />
-        <span className="division-name">{name}</span>
-        <span className="fest-label">{BRAND.divisions[name]}</span>
-      </span>
-      <span className="division-enter">
-        <ArrowIcon />
-      </span>
-    </Link>
-  );
-}
-
 function isDivisionSlug(value: string | undefined): value is DivisionSlug {
   return value === 'astra' || value === 'tatva' || value === 'cultural';
 }
@@ -266,70 +238,39 @@ function isDivisionSlug(value: string | undefined): value is DivisionSlug {
 export function Events() {
   const [query] = useSearchParams();
   const raw = query.get('division')?.toLowerCase();
-  if (isDivisionSlug(raw)) {
-    const deck = DIVISION_DECKS[raw];
-    return (
-      <div className="division-deck-page">
-        <div className="deck-topbar">
-          <Link to="/events" className="fest-text-link">
-            <ArrowIcon back /> All events
-          </Link>
-          <nav className="deck-tabs" aria-label="Event divisions">
-            {DIVISION_TABS.map((tab) => (
-              <Link
-                key={tab.slug}
-                to={'/events?division=' + tab.slug}
-                aria-current={tab.slug === raw ? 'page' : undefined}
-              >
-                {tab.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
+  const activeDivision: DivisionSlug = isDivisionSlug(raw) ? raw : 'astra';
+  const deck = DIVISION_DECKS[activeDivision];
 
-        <div className="deck-heading">
-          <p className="fest-label">Yugantar · 2027</p>
-          <h1>{deck.label}</h1>
-        </div>
-
-        <EventDeck
-          key={raw}
-          divisionLabel={deck.label}
-          watermark={deck.watermark}
-          motto={deck.motto}
-          cards={deck.cards}
-        />
-
-        {deck.warmup && (
-          <div className="deck-warmup">
-            <p className="deck-warmup-copy">{deck.description}</p>
-            <Warmup key={deck.warmup} division={deck.warmup} />
-          </div>
-        )}
-      </div>
-    );
-  }
   return (
-    <div className="events-page">
-      <div className="fest-center-heading">
-        <p className="fest-label">Yugantar · 2027</p>
-        <h1>Events</h1>
-      </div>
-      <div className="division-pair">
-        <Poster name="TATVA" />
-        <Poster name="ASTRA" />
-      </div>
-      <div className="events-cultural-link">
-        <Link to="/events?division=cultural" className="fest-home">
-          Explore Cultural Events <ArrowIcon />
+    <div className="division-deck-page">
+      <div className="deck-topbar">
+        <Link to="/" className="fest-text-link">
+          <ArrowIcon back /> Back
         </Link>
+        <nav className="deck-tabs" aria-label="Event divisions">
+          {DIVISION_TABS.map((tab) => (
+            <Link
+              key={tab.slug}
+              to={'/events?division=' + tab.slug}
+              aria-current={tab.slug === activeDivision ? 'page' : undefined}
+            >
+              {tab.label}
+            </Link>
+          ))}
+        </nav>
       </div>
-      <p className="events-note">
-        Choose a division to browse the event deck. The 2027 lineup is yet to be announced.
-      </p>
-      <div className="events-ornament">
-        <Mandala />
+
+      <div className="deck-heading">
+        <p className="fest-label">Yugantar · 2027</p>
+        <h1>{deck.label}</h1>
       </div>
+
+      <EventDeck
+        key={activeDivision}
+        divisionLabel={deck.label}
+        watermark={deck.watermark}
+        cards={deck.cards}
+      />
     </div>
   );
 }

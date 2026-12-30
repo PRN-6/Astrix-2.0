@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAppStore } from '../../stores/appStore';
 import { ArrowIcon, Mandala } from './Ornaments';
+
+const AUTO_ROTATE_MS = 3200;
 
 export interface DeckEventCard {
   id: string;
@@ -15,7 +18,6 @@ export interface DeckEventCard {
 interface EventDeckProps {
   divisionLabel: string;
   watermark: string;
-  motto: string;
   cards: readonly DeckEventCard[];
 }
 
@@ -60,8 +62,14 @@ function CardFrame() {
   );
 }
 
-export function EventDeck({ divisionLabel, watermark, motto, cards }: EventDeckProps) {
+export function EventDeck({ divisionLabel, watermark, cards }: EventDeckProps) {
   const [active, setActive] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [tabHidden, setTabHidden] = useState(() =>
+    typeof document !== 'undefined' ? document.hidden : false,
+  );
+  const reduced = useAppStore((s) => s.prefersReducedMotion);
   const pointerStartX = useRef<number | null>(null);
   const count = cards.length;
 
@@ -72,6 +80,22 @@ export function EventDeck({ divisionLabel, watermark, motto, cards }: EventDeckP
     },
     [count],
   );
+
+  useEffect(() => {
+    const onVisibility = () => setTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  // Rotate left-to-right (step -1 moves the left card into the center slot).
+  // Re-runs when `active` changes so manual clicks/swipes reset the timer.
+  useEffect(() => {
+    if (reduced || hovered || focused || tabHidden || count <= 1) return;
+    const id = window.setInterval(() => {
+      step(-1);
+    }, AUTO_ROTATE_MS);
+    return () => window.clearInterval(id);
+  }, [active, count, focused, hovered, reduced, step, tabHidden]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -115,6 +139,14 @@ export function EventDeck({ divisionLabel, watermark, motto, cards }: EventDeckP
     <section
       className="event-deck-section"
       aria-label={`${divisionLabel} cards`}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setFocused(false);
+        }
+      }}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerCancel={() => {
@@ -206,15 +238,6 @@ export function EventDeck({ divisionLabel, watermark, motto, cards }: EventDeckP
         >
           <ArrowIcon />
         </button>
-      </div>
-
-      <div className="event-deck-summary" aria-live="polite">
-        <p className="fest-label">{motto}</p>
-        <h2>{currentCard.title}</h2>
-        <p>
-          {currentCard.category} · Official 2027 rules, team size, fee, and schedule will be
-          published once confirmed.
-        </p>
       </div>
     </section>
   );
